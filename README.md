@@ -1,112 +1,206 @@
-# SEP dataset: repaired ten-feature release and model evaluation
+# SEPFLOW
 
-The project collects the original ten feature datasets through December 2025, validates their common SEP/NSEP cohort, and generates paper figures and univariate model results.
+**A high-resolution multivariate time-series dataset for solar energetic particle forecasting**
 
-## Update a completed collection
+SEPFLOW combines solar-wind plasma and interplanetary magnetic-field measurements from OMNI with GOES soft X-ray and energetic-proton observations. Each sample is aligned to a reported solar-flare onset and contains ten variables over a nominal 24-hour interval at five-minute cadence.
 
-Download the [current project ZIP](https://github.com/pouyahosseinzadeh/SEP-Multi-Instrument-Dataset/archive/refs/heads/main.zip). Copy the updated `sep_dataset/` and `scripts/` into your existing server project. Keep the downloaded archive in `data/fresh_1998_2025/native/` and the two historical availability files under `calibration/`. Run from the server project folder:
+This repository accompanies the Data Descriptor manuscript by **Pouya Hosseinzadeh, Soukaina Filali Boubrahimi, and Shah Muhammad Hamdi**, Department of Computer Science, Utah State University. It provides code for collection, proton-response estimation, temporal alignment, quality screening, overlap filtering, validation, and visualization.
+
+## Data access and citation
+
+The SEPFLOW data record is archived on Zenodo under DOI **10.5281/zenodo.24474087**. Access is managed through that record, which currently specifies restricted access. The record specifies **Creative Commons Attribution 4.0** for the data. [SEPFLOW record](https://doi.org/10.5281/zenodo.24474087)
+
+The earlier 1998–2013 dataset used as the historical input has its own record. [Historical input dataset](https://doi.org/10.5281/zenodo.17595580)
+
+When using SEPFLOW, cite the data record and the accompanying Data Descriptor when its bibliographic details become available.
+
+> Hosseinzadeh, P., Filali Boubrahimi, S. & Hamdi, S. M. SEPFLOW: A high-resolution multivariate time-series dataset for solar energetic particle forecasting. Zenodo (2026). https://doi.org/10.5281/zenodo.24474087
+
+## Dataset overview
+
+| Property | Release described in the manuscript |
+|---|---|
+| Source period | 1998–2025 |
+| Retained samples | 23,234 flare windows |
+| SEP-associated samples | 393 |
+| NSEP samples | 22,841 |
+| Variables | 10 |
+| Time grid | 288 five-minute bins per variable and flare |
+| Feature-file layout | 52 shared metadata fields followed by 288 time-series columns |
+| Historical component | 12,245 retained samples from 1998–2013 |
+| Extension component | 10,989 retained samples from 2014–2025 |
+
+These counts describe the version used in the manuscript. Annual coverage reflects catalog availability and joint quality screening, including zero retained samples in 2005–2009. Of the 66,913,920 released time-series values, 2.69% were supplied by interior interpolation or nearest-edge filling during this processing.
+
+### Variables
+
+| Feature prefix | Physical quantity | Unit | Source |
+|---|---|---|---|
+| `Vx` | Solar-wind velocity, GSE x component | km s⁻¹ | OMNI |
+| `flow_speed` | Solar-wind bulk speed | km s⁻¹ | OMNI |
+| `proton_density` | Solar-wind proton number density | cm⁻³ | OMNI |
+| `T` | Solar-wind proton temperature | K | OMNI |
+| `F` | Interplanetary magnetic-field magnitude | nT | OMNI |
+| `Xs` | Soft X-ray irradiance, 0.05–0.4 nm | W m⁻² | GOES XRS |
+| `Xl` | Soft X-ray irradiance, 0.1–0.8 nm | W m⁻² | GOES XRS |
+| `P4` | Legacy P4 differential proton channel or response estimate | protons cm⁻² s⁻¹ sr⁻¹ MeV⁻¹ | GOES |
+| `P5` | Legacy P5 differential proton channel or response estimate | protons cm⁻² s⁻¹ sr⁻¹ MeV⁻¹ | GOES |
+| `P6` | Legacy P6 differential proton channel or response estimate | protons cm⁻² s⁻¹ sr⁻¹ MeV⁻¹ | GOES |
+
+OMNI measurements are time-shifted to Earth's bow shock nose. The X-ray record retains the calibration of the archived operational product. Differential proton responses and calibration depend on instrument era.
+
+## File organization
+
+The manuscript describes distributed feature files named `SEPFLOW_<feature>.csv`. Each has 340 columns. Time-series columns run from `<feature>_288` to `<feature>_1`, in chronological order from oldest to most recent. The metadata include `FlrOnset` in UTC and `event_type`, where **1 denotes SEP** and **0 denotes NSEP**.
+
+The reproducibility pipeline generates files named `1998_2025_MEMSEP_dataset_with_<feature>_filled.csv`. Its validation and plotting commands use filenames and checksums recorded in the generated manifest. Preserve those names when working with a pipeline-generated release.
+
+| Accompanying record | Purpose |
+|---|---|
+| `quality/<feature>_quality.csv` | Sample identifiers, 288 per-bin status codes, and processing counts |
+| `row_mapping.csv` | Common row order, source-row mapping, and canonical flare identifiers |
+| `dataset_manifest.json` | File inventory, checksums, and processing configuration |
+| `cohort_counts.csv` | Source, retained, and excluded counts by year and class |
+| `exclusions.csv` | Quality, identity, and overlap exclusion reasons |
+| `flare_identity_audit.csv` | Evidence used to reconcile physical flare identities |
+| `temporal_overlap_audit.csv` | Flagged NSEP windows, matching SEP witnesses, and shared-bin counts |
+| `feature_cleaning_summary.csv` | Per-feature gap and filling counts |
+| `metadata_availability.csv` | Availability of the shared metadata fields |
+| `calibration_bank.json` | Proton-response coefficients, source applicability, lineage, and validation |
+| `proton_calibration_report.json` | Calibration applicability and exclusions in the processed cohort |
+
+All ten files share the retained flare identities and row order. Match sample identifiers before stacking variables into an array with shape `(samples, 288, 10)`.
+
+### Quality codes
+
+| Code | Interpretation |
+|---|---|
+| `O` | Source observation with audited quality status |
+| `U` | Retained historical value with incomplete original per-bin processing provenance |
+| `D` | Legacy proton-channel response estimated from supported newer instrument measurements |
+| `I` | Missing interior bin filled by linear interpolation within the window |
+| `E` | Missing edge bin filled from the nearest supported value in the window |
+
+The released time-series bins are finite after processing. Optional metadata can remain unavailable. Use the quality flags and metadata availability report when defining an analysis cohort.
+
+## Methods
+
+### Flare association
+
+Historical metadata and labels are inherited from the 1998–2013 input dataset, with missing-bin restoration and renewed quality screening. Extension labels for 2014–2025 use C-, M-, and X-class flare records from HEK and observed GOES integral proton flux above 10 MeV.
+
+A candidate enhancement requires three consecutive five-minute bins within six hours after flare onset to exceed both 5 pfu and the maximum flux in the preceding three hours. Complete flux coverage is required in the background and search intervals. Competing associations are assigned to the flare with the largest soft X-ray peak, with earlier onset resolving ties. NSEP identifies a flare without the selected association under the applicable procedure.
+
+The label audit records the association decisions. Historical and extension labels retain their respective definitions. [MEMPSEP-III](https://doi.org/10.1029/2023SW003765)
+
+### Time alignment, quality, and overlap screening
+
+Predictor timestamps extend from 24 hours before the flare's five-minute ceiling boundary to five minutes before that boundary. Source-specific averaging guards are applied during extension collection.
+
+A flare is removed from all ten files if any feature has more than 72 unavailable bins or a gap longer than 24 consecutive bins. Retained gaps are filled within that feature window, with valid anchors preserved and new values flagged `I` or `E`.
+
+An NSEP window is also removed if it shares any nominal predictor bin with any labeled source SEP window, including an SEP candidate later excluded by quality screening. The temporal audit records the matching SEP and shared-bin count. SEP windows can overlap other SEP windows or belong to the same particle episode.
+
+### Proton-channel continuation
+
+After the March 2020 instrument transition, the pipeline uses measured SGPS spectra to estimate the legacy GOES-15 uncorrected P4–P6 detector responses, including their background. Each response estimate is a nonnegative constant plus a nonnegative weighted sum of supported SGPS channel fluxes.
+
+The direct model was fitted to simultaneous GOES-15 EPEAD and GOES-16 Level 2 observations from 1–9 September 2017. Separate event and quiet intervals later that month were withheld for validation. GOES-16 Level 1b and GOES-18 Level 2 use additional models with a supported GOES-16-derived reference. The calibration bank documents source-specific coefficients, tested ranges, and inherited uncertainty. Estimates carry the `D` flag. Unsupported source or spectral conditions lead to recorded exclusions. [Calibration bank](calibration/proton_calibration_bank.json) · [Direct validation results](calibration/goes15_reference_validation_v1.csv) · [NOAA instrument study](https://doi.org/10.1029/2021SW002750)
+
+## Integral energy metadata and figure selections
+
+The `sep_peak_1` through `sep_peak_5` fields store peak integral flux in pfu for the energy thresholds below. A populated field identifies a measurement in that energy channel. An energy-specific event subset additionally requires a stated flux or enhancement criterion.
+
+The supplied figure workflow applies the following selections to rows labeled SEP.
+
+| Proton energy threshold | Peak field | Minimum peak flux used in figures | SEP samples |
+|---|---|---|---|
+| >5 MeV | `sep_peak_1` | 5 pfu | 358 |
+| >10 MeV | `sep_peak_2` | 10 pfu | 267 |
+| >30 MeV | `sep_peak_3` | 5 pfu | 142 |
+| >60 MeV | `sep_peak_4` | 5 pfu | 55 |
+| >100 MeV | `sep_peak_5` | 5 pfu | 32 |
+
+Each figure subset uses all 22,841 NSEP controls. SEP subsets can overlap, and their counts should be interpreted separately. The cutoffs are choices for the descriptive figures. Alternative criteria should be specified with their resulting sample counts. Rows with unavailable peak flux retain their binary label but cannot qualify for a peak-based selection.
+
+## Using the released CSVs
+
+Read metadata and time-series values separately when constructing model inputs. This example reads a distributed P4 file.
+
+```python
+from pathlib import Path
+import pandas as pd
+
+release_dir = Path('SEPFLOW')
+frame = pd.read_csv(release_dir / 'SEPFLOW_P4.csv')
+
+time_columns = [f'P4_{step}' for step in range(288, 0, -1)]
+X = frame[time_columns].to_numpy()
+y = frame['event_type'].to_numpy()
+flare_onset = pd.to_datetime(frame['FlrOnset'], utc=True)
+```
+
+Use flare and episode identities to account for dependent windows. Fit scaling and model-selection steps on the training partition. Metadata containing post-flare particle peaks, fluence, or later flare observations should be used with their timing relative to the prediction task explicitly accounted for. Instrument era, quality status, class imbalance, and temporal coverage are relevant when interpreting results.
+
+## Reproducing the processed release
+
+Run commands from the repository root. The environment setup script installs the requirements in `.venv`. The pinned dependencies support Python 3.8–3.12. Download the repository as a ZIP and extract it before setup. [Source ZIP](https://github.com/pouyahosseinzadeh/SEP-Multi-Instrument-Dataset/archive/refs/heads/main.zip)
+
+```bash
+bash scripts/setup_env.sh
+```
+
+### Required auxiliary inputs
+
+Historical reconstruction requires both `calibration/historical_raw_masks.json.gz` and `calibration/historical_raw_masks.json.manifest.json`. These separately distributed files contain original missingness masks and anchor fingerprints. If working from the original unfilled historical feature CSVs, generate the bundle with the provided script.
+
+```bash
+.venv/bin/python scripts/build_historical_masks.py \
+  --raw-dir /path/to/original_unfilled_csvs
+```
+
+The versioned proton-response bank is in `calibration/proton_calibration_bank.json`. Collection requires network access to the source archives and disk space for downloads, native audits, and processed outputs. Source availability can affect a later rebuild.
+
+### Collect and validate
+
+```bash
+bash scripts/run_fresh_project.sh
+```
+
+The runner collects the historical input and extension observations, archives native SGPS spectra, applies the common quality and overlap policies, and validates the final ten files. Verified checkpoints support resuming an interrupted run with the same command.
+
+| Output location | Contents |
+|---|---|
+| `data/fresh_1998_2025/` | Source caches and acquisition checkpoints |
+| `data/fresh_1998_2025/native/` | Unfiltered acquisition with native proton audits |
+| `data/processed/overlap_filtered_ten_1998_2025/` | Final feature files and release audits |
+| `logs/fresh_*.log` | Collection, processing, and validation logs |
+
+For an existing completed native acquisition, run the processing and validation stages directly.
 
 ```bash
 .venv/bin/python -u -m sep_dataset.cli repair \
   --dataset-dir data/fresh_1998_2025/native \
   --outdir data/processed/overlap_filtered_ten_1998_2025
-.venv/bin/python -m sep_dataset.cli validate
-.venv/bin/python -u -m sep_dataset.cli plot --with-models --n-jobs 4
+
+.venv/bin/python -m sep_dataset.cli validate \
+  --dataset-dir data/processed/overlap_filtered_ten_1998_2025
 ```
 
-This offline update uses the previous collection's measurements. The new output folder keeps earlier results separate. If the native acquisition archive was deleted, follow the fresh download steps below.
+Use a new output directory when changing source data or processing policy. The runner accepts `--work-dir` and `--outdir` to place downloads and outputs on another mounted disk.
 
-## Start over from fresh downloads
-
-1. Download the [current project ZIP](https://github.com/pouyahosseinzadeh/SEP-Multi-Instrument-Dataset/archive/refs/heads/main.zip). Copy the updated `sep_dataset/`, `scripts/`, `calibration/`, and both requirements files into your existing server project.
-2. Copy `sep-historical-availability.zip` into that project folder. It provides the original 1998–2013 missingness and observed-value fingerprints. Keep this ZIP and any original unfilled CSVs. If you have the original unfilled CSVs, you can regenerate the bundle locally with `.venv/bin/python scripts/build_historical_masks.py --raw-dir /path/to/originals`.
-3. From the project folder, run:
-
-```bash
-cd ~/Pouya/Projects/SEP_DATASET_Paper/SEP-Multi-Instrument-Dataset
-unzip -o sep-historical-availability.zip
-df -h .
-bash scripts/setup_env.sh
-bash scripts/run_fresh_project.sh
-```
-
-Fresh source downloads and checkpoints are in `data/fresh_1998_2025/`. The runner uses this directory independently of earlier `data/cache/` and `data/processed/` releases. You can remove those older generated outputs to reclaim space after saving any files you need. Repeat the same command to resume interrupted downloads and collection. To use a larger mounted disk, pass absolute paths via `--work-dir` and `--outdir`.
-
-The 1998–2013 published data are downloaded and verified against Zenodo checksums. The extension collects source observations and flare labels for 2014–2025. The collector archives the native modern proton spectra needed for calibration. It collects no magnetic-region datasets. The ten validated submission CSVs and their provenance are in `data/processed/overlap_filtered_ten_1998_2025/`.
-
-After collection finishes, run the figures and models:
+### Generate figures
 
 ```bash
 .venv/bin/python -u -m sep_dataset.cli plot \
   --dataset-dir data/processed/overlap_filtered_ten_1998_2025 \
-  --outdir reports/figures_overlap_filtered_ten_1998_2025 \
-  --with-models --n-jobs 4
+  --outdir reports/figures_overlap_filtered_ten_1998_2025
 ```
 
-Logs from collection and validation are in `logs/fresh_*.log`. The figures include a yearly P4/P5/P6 distribution and coverage table, `paper/proton_flux_by_year.csv`, and a matching PDF. The held-out metrics and compact plots are under `models/`.
+The figure workflow writes sample counts, individual windows, profiles, PCA outputs, coverage summaries, and processing diagnostics. Additional publication diagnostics are written under `paper/`. The optional `benchmark` command provides separate model evaluations, with chronological split and exclusion reports. Command options are available through `.venv/bin/python -m sep_dataset.cli --help`.
 
-## Reuse an existing archive
+## Documentation and contact
 
-For an earlier completed unfiltered enhanced archive, the following offline workflow remains available. Keep its ten original CSVs, manifest, quality sidecars, and native proton audits. The current fresh release uses stricter interpolation limits.
+The method and file-format details are documented in [release processing](docs/REPAIRED_RELEASE.md), [historical compatibility and labeling](docs/COMPATIBILITY.md), and [source acquisition and proton products](docs/ENHANCED_DATASET.md). Read these alongside the manuscript and the configuration saved with a processed release.
 
-```bash
-.venv/bin/python -u -m sep_dataset.cli repair \
-  --dataset-dir data/processed/enhanced_1998_2025 \
-  --outdir data/processed/repaired_ten_1998_2025
-
-.venv/bin/python -m sep_dataset.cli validate \
-  --dataset-dir data/processed/repaired_ten_1998_2025
-
-.venv/bin/python -u -m sep_dataset.cli plot \
-  --dataset-dir data/processed/repaired_ten_1998_2025 \
-  --outdir reports/figures_repaired_ten_1998_2025 \
-  --with-models --n-jobs 4
-```
-
-For later figure-only reruns, omit `--with-models`. To run only the model evaluation:
-
-```bash
-.venv/bin/python -u -m sep_dataset.cli benchmark \
-  --dataset-dir data/processed/repaired_ten_1998_2025 \
-  --outdir reports/figures_repaired_ten_1998_2025/models \
-  --n-jobs 4
-```
-
-Matching input/configuration hashes allow completed feature outputs and model-prediction cases to resume. Changes to calibration, raw masks, data or evaluation settings invalidate the relevant checkpoints. Use a new output directory when repair reports a changed source/calibration policy.
-
-## What the repair changes
-
-The ten features are **Vx, flow_speed, proton_density, T, F, Xs, Xl, P4, P5 and P6**. USFLUXL and R_VALUE do not participate in selection, figures or models. Each feature file retains **52 metadata columns plus 288 five-minute pre-flare values**, from `<feature>_288` to `<feature>_1`. `event_type` is `0` for NSEP and `1` for SEP.
-
-Historical originally missing cells are restored before interpolation. A row with no valid anchors in any selected feature is excluded from all ten files, including inherited wholly filled templates whose raw rows were unavailable. Partial observational gaps receive interpolation within their own row and nearest-value edge extension, with `I`/`E` flags. The fresh release keeps at least 216 of 288 source-supported points per feature and excludes any row with more than 24 consecutive unavailable bins. At most six hours of bins in total and two consecutive hours can be filled. Valid zeros are retained. All 288 feature values must be finite and free of missing-value codes. Unreported metadata stays blank and is counted in `metadata_availability.csv`. Existing valid anchors and retained labels are preserved. Entirely median-filled source rows are unavailable unless the source adapter replaces them with supported observations.
-
-After the March 2020 transition, P4/P5/P6 are recomputed from native SGPS spectra using **passed, source-specific legacy-instrument-equivalent response estimates**. The reference is the original GOES-15 W-labelled **uncorrected** channel response, including its background. These are estimated continuations of that instrument quantity; they are not native EPEAD measurements or proof of uniform physical calibration across every instrument/year.
-
-The response models use simultaneous observations and separate held-out quiet/event tests. They do not force averages from different decades to agree. Applicability depends on satellite, product, look direction, numerical energy grid and tested spectral range. Bridges identify their modeled validation target and inherit their reference model's limitations. **Unsupported or out-of-domain windows are quarantined**, rather than filled from uncalibrated modern values. Read `proton_calibration_report.json` for actual coverage. No fixed sample count or complete coverage of every year is promised.
-
-Physical-flare identity is checked before the cohort is selected. Conflicting SEP/NSEP labels for one identified flare quarantine the entire group; same-label duplicates keep one deterministic representative. Exact UTC onset is the primary key. Nearby onsets require additional matching region and flare-timing evidence. The final files have one canonical flare identity per row and no identity shared across SEP and NSEP. Matching evidence and exclusions are recorded.
-
-An NSEP row is also excluded from all ten files if any of its 288 five-minute predictor bins is shared with any labeled SEP candidate. Each half-open interval starts 24 hours before the five-minute boundary at or immediately after the UTC flare onset and stops at that boundary. Intervals that only touch do not share a bin. All labeled SEP candidates protect their windows, including those excluded by feature-quality rules. This rule only removes NSEP rows. `temporal_overlap_audit.csv` records an example SEP match and the number of bins shared for each flagged NSEP row.
-
-## Figures and model results
-
-Profiles and PCA retain five integral energy groups: **>5, >10, >30, >60 and >100 MeV**. These are metadata-based selections, not the differential P4/P5/P6 predictor names. The >5 group uses `event_type == 1` and `sep_peak_1 >= 5` pfu; the original four cuts remain unchanged. Saved `event_type == 0` samples provide the NSEP controls.
-
-Descriptive figures include profiles, full-window PCA, Pearson/Spearman correlations, distributions, missingness and measurement-status diagnostics. Images have concise labels; statistical/source methods remain in tables and manifests.
-
-The model stage runs **20 separate univariate cases**: Random Forest and genuine sktime Time Series Forest for every feature. Each case uses only that feature's 288 time samples. Other physical features and metadata labels never enter its predictors. The model target is binary `event_type` across all retained samples, including SEP rows with unknown peak flux. The energy cuts apply to the descriptive figures. Compact PNG/PDF outputs include:
-
-- A two-model feature-by-metric heatmap: TSS, HSS, F1, precision, recall, ROC AUC, average precision and balanced accuracy.
-- ROC and precision–recall curves for all ten features, grouped by model.
-- Full metric CSVs, also including PR AUC, confusion counts, thresholds and undefined-metric reasons.
-- Saved validation/test probabilities, the shared split table, `split_counts.csv`, `split_exclusion_counts.csv`, and `evaluation_summary.md`. The counts reconcile the dataset's full SEP population with the smaller held-out test count.
-
-Defaults are chronological: training through 2014, validation in 2015–2019, and testing from 2020 onward. Thirty-hour boundary buffers cover the 24-hour input window plus six-hour label horizon. Known shared or boundary-straddling SEP episodes are purged. The same split is used for every feature/model. Thresholds maximize **validation TSS only**; fixed-0.5 test results are also supplied. Test samples are never oversampled or used to tune a threshold.
-
-Instrument-calibration fitting and held-out observation days are excluded from **all classifier partitions**. Any sample whose input/label interval touches those days, plus members of the same known positive SEP episode, is recorded in `models/calibration_embargo.csv`. The run stops before fitting if a partition lacks SEP or NSEP examples after exclusions. This evaluates a retrospectively calibrated release: bridge coefficients learned from 2024/2025 instrument observations may postdate earlier test inputs, so the results do not reproduce an operational forecast using only calibration information available at each historical date.
-
-Scores are calculated when the models run; no performance is asserted in advance. They assess discrimination on the held-out years and retained population. They do not establish physical calibration or independent SEP episodes. Overlapping windows within a partition, class imbalance and source-era changes remain relevant when interpreting usefulness.
-
-Keep the ten CSVs together with `quality/`, the dataset manifest, row mapping, exclusions, cohort/cleaning reports, flare audits and historical-mask/calibration provenance. Keep the enhanced source archive and its native proton audits. See **[docs/REPAIRED_RELEASE.md](docs/REPAIRED_RELEASE.md)** for methods, output definitions and recovery.
-
-Older workflows remain available for reproducibility: [strict collection](docs/COMPATIBILITY.md), [enhanced archive](docs/ENHANCED_DATASET.md), and [earlier cleaned derivatives](docs/CLEANED_DATASET.md). Those earlier filled outputs do not replace the repaired release described above.
+For dataset access, provenance, or reproducibility questions, contact **Pouya Hosseinzadeh** at **pouya.hosseinzadeh@usu.edu**.
