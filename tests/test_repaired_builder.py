@@ -7,8 +7,13 @@ import pandas as pd
 import pytest
 
 from sep_dataset import cleaned_builder as cb, repaired_builder as rb
-from test_cleaned_builder import fixture_enhanced, read_feature, read_quality, digest, columns
+from test_cleaned_builder import fixture_enhanced as _fixture_enhanced, read_feature, read_quality, digest, columns
 from test_proton_calibration import fitted
+from sep_dataset.proton_calibration import BANK_SCHEMA
+
+
+def fixture_enhanced(root, **kwargs):
+    return _fixture_enhanced(root, cleaning_examples=False, **kwargs)
 
 
 def _snapshot(root):
@@ -49,7 +54,7 @@ class Adapter:
         modern = dates.ge(pd.Timestamp("2020-01-01", tz="UTC"))
         q.loc[~modern, "point_status"] = q.loc[~modern, "point_status"].str.replace("D", "O", regex=False).str.replace("H", "O", regex=False)
         q["source_calibration_keys"], q["calibration_ids"] = "[]", "[]"
-        if feature in ("P4", "P5", "P6"):
+        if feature in ("P3", "P4", "P5", "P6", "P7"):
             q.loc[modern, "point_status"] = q.loc[modern, "point_status"].str.replace("O", "D", regex=False)
             q.loc[modern, "source_calibration_keys"] = json.dumps([self.key])
             q.loc[modern, "calibration_ids"] = json.dumps([self.model["calibration_id"]])
@@ -57,13 +62,13 @@ class Adapter:
             frame.loc[historical, columns(feature)] = -99999.0
             q.loc[historical, "point_status"] = "G" * 288
             q.loc[historical, "historical_raw_missing_points"] = 288
-        if self.median_row and feature == "Vx":
+        if self.median_row and feature == "Xl":
             q.loc[1, "point_status"] = "M" * 288
         return frame, q
 
     def write_audits(self, outdir):
         path = outdir / "calibration_bank.json"
-        path.write_text(json.dumps({"schema": "sep-proton-calibration-bank-v1", "artifacts": [self.model]}))
+        path.write_text(json.dumps({"schema": BANK_SCHEMA, "artifacts": [self.model]}))
         return [path.name]
 
 
@@ -89,23 +94,23 @@ def test_repair_restores_raw_absence_and_excludes_whole_median_without_source_wr
     result = rb.repair_dataset(source, outdir=output, source_adapter=adapter)
     assert result["workflow"] == rb.WORKFLOW
     assert result["total_rows_per_feature"] == 2
-    assert len(result["feature_files"]) == 10
-    assert adapter.calls == 20
+    assert len(result["feature_files"]) == 7
+    assert adapter.calls == 14
     for feature in rb.FEATURES:
         frame, q = read_feature(output, feature), read_quality(output, feature)
-        pd.testing.assert_frame_equal(frame.iloc[:, :52], metadata.iloc[[2, 3]].reset_index(drop=True), check_dtype=False)
-        assert frame.shape == (2, 340)
+        pd.testing.assert_frame_equal(frame.iloc[:, :45], metadata.iloc[[2, 3]].reset_index(drop=True), check_dtype=False)
+        assert frame.shape == (2, 333)
         assert np.isfinite(frame[columns(feature)].to_numpy()).all()
         assert q.sample_id.tolist() == ["flare-2", "flare-3"]
         assert q.canonical_flare_id.nunique() == 2
         assert q.missing_points_after.eq(0).all()
-    # The two valid F anchors survive; source fill-coded cells are replaced.
-    final_f = read_feature(output, "F")
-    assert final_f.loc[1, columns("F")[10]] == 5
-    assert final_f.loc[1, columns("F")[280]] == 15
+    # Supplied source anchors survive unchanged after shared-cohort selection.
+    final_xs = read_feature(output, "Xs")
+    assert final_xs.loc[1, columns("Xs")[10]] == 11
+    assert final_xs.loc[1, columns("Xs")[280]] == 281
     exclusions = pd.read_csv(output / "exclusions.csv")
     assert exclusions.source_row_index.tolist() == [0, 1]
-    assert exclusions.empty_P6.iloc[0] and exclusions.empty_Vx.iloc[1]
+    assert exclusions.empty_P6.iloc[0] and exclusions.empty_Xl.iloc[1]
     assert rb.validate_repaired_dataset(output)["valid"]
     assert before == _snapshot(source)
     before_output = _snapshot(output)
@@ -113,7 +118,7 @@ def test_repair_restores_raw_absence_and_excludes_whole_median_without_source_wr
     assert before_output == _snapshot(output)
 
 
-def test_conflicting_sep_nsep_flare_is_quarantined_in_all_ten_files(tmp_path, artifact):
+def test_conflicting_sep_nsep_flare_is_quarantined_in_all_seven_files(tmp_path, artifact):
     source, output = tmp_path / "enhanced", tmp_path / "repaired"
     fixture_enhanced(source)
     _edit_source_metadata(source, {2: {"FlrOnset": "2014-01-02 03:00:00", "noaa_active_region": 11944}})
@@ -125,7 +130,7 @@ def test_conflicting_sep_nsep_flare_is_quarantined_in_all_ten_files(tmp_path, ar
     assert exclusions.flare_identity_excluded.all()
     assert not exclusions[["empty_" + f for f in rb.FEATURES]].any(axis=None)
     assert exclusions.exclusion_reason.str.contains("conflicting_sep_nsep_labels").all()
-    assert rb.validate_repaired_dataset(output)["feature_files"] == 10
+    assert rb.validate_repaired_dataset(output)["feature_files"] == 7
 
 
 def test_temporal_filter_removes_only_nsep_even_if_witness_fails_quality(tmp_path, artifact):
@@ -169,10 +174,8 @@ def test_fresh_cohort_excludes_long_or_excessive_gaps_and_preserves_threshold_an
             frame, quality = super().read_feature(entry, metadata_columns, rows)
             feature = entry["feature"]
             values = np.tile(np.arange(1., 289.), (rows, 1))
-            if feature == "Vx":
-                values *= -1
             masks = np.full(values.shape, "O", dtype="U1")
-            if feature in ("P4", "P5", "P6"):
+            if feature in ("P3", "P4", "P5", "P6", "P7"):
                 masks[2:] = "D"
             if feature == "P6":
                 # 24 leading bins and 48 isolated gaps are exactly permitted.
@@ -237,7 +240,7 @@ def test_nondeterministic_adapter_cannot_change_values_after_cohort_scan(tmp_pat
     class ChangingAdapter(Adapter):
         def read_feature(self, entry, metadata_columns, rows):
             frame, q = super().read_feature(entry, metadata_columns, rows)
-            if self.calls > 10:
+            if self.calls > len(rb.FEATURES):
                 frame.loc[0, columns(entry["feature"])[50]] += .123
             return frame, q
     with pytest.raises(ValueError, match="values/provenance changed"):
@@ -279,3 +282,21 @@ def test_verifying_state_is_not_public_completion_and_older_outputs_are_not_mixe
     (old / "dataset_manifest.json").write_text(json.dumps({"workflow": "cleaned_ten_feature_release"}))
     with pytest.raises(ValueError, match="older release"):
         rb.repair_dataset(source, outdir=old, source_adapter=Adapter(source, artifact))
+
+
+def test_repair_preserves_source_records_and_new_historical_collection_provenance(tmp_path, artifact):
+    source, output = tmp_path / "native", tmp_path / "release"
+    fixture_enhanced(source)
+    path = source / "dataset_manifest.json"
+    manifest = json.loads(path.read_text())
+    for entry in manifest["feature_files"]:
+        entry["source_records"] = [{"feature": entry["feature"], "source_sha256": "a" * 64}]
+        if entry["feature"] in ("P3", "P7"):
+            entry["historical_collection"] = {"raw_source_sha256": "b" * 64, "coverage": "1998–2013"}
+    path.write_text(json.dumps(manifest))
+    result = rb.repair_dataset(source, outdir=output, source_adapter=Adapter(source, artifact))
+    for supplied, repaired in zip(manifest["feature_files"], result["feature_files"]):
+        assert repaired["source_records"] == supplied["source_records"]
+        if "historical_collection" in supplied:
+            assert repaired["historical_collection"] == supplied["historical_collection"]
+    assert rb.validate_repaired_dataset(output)["valid"]

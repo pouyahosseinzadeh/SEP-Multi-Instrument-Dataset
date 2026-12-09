@@ -1,7 +1,7 @@
 """Explicit spectral continuation of legacy proton predictors using NOAA SGPS.
 
-These are differential point-flux estimates at 30.6, 63.1 and 165 MeV. They
-are NOT the native SGPS channels named P4/P5/P6, not integral fluxes, and not
+These are differential point-flux estimates at documented legacy reference energies. They
+are NOT the native SGPS channels named P3–P7, not integral fluxes, and not
 demonstrated to reproduce an EPS/EPEAD detector response or calibration.
 No time interpolation, extrapolation, zero replacement or median fill occurs.
 """
@@ -23,13 +23,13 @@ import pandas as pd
 import requests
 
 
-TARGET_ENERGIES = {"P4": 30.6, "P5": 63.1, "P6": 165.0}
+TARGET_ENERGIES = {"P3": 11.6, "P4": 30.6, "P5": 63.1, "P6": 165.0, "P7": 433.0}
 METHOD = "source_sgps_energy_interpolated"
 UNITS = "protons/(cm^2 s sr MeV)"
 ARCHIVE = "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes"
 SPECIAL_2017 = "https://www.ngdc.noaa.gov/stp/space-weather/satellite-data/satellite-systems/goesr/solar_proton_events/sgps_sep2017_event_data/se_sgps-l2-avg5m_g16_s20172440000000_e20172732355000_v2_0_0.nc"
 DOCUMENTATION = "https://www.ncei.noaa.gov/products/goes-r-space-environment-in-situ"
-CACHE_VERSION = "sgps-energy-v1"
+CACHE_VERSION = "sgps-seven-energy-v2"
 
 
 class SGPSSourceError(RuntimeError):
@@ -327,7 +327,7 @@ class SGPSStore:
         if feature not in TARGET_ENERGIES:
             raise KeyError(feature)
         return {"feature": feature, "target_energy_MeV": TARGET_ENERGIES[feature], "units": UNITS, "method": METHOD,
-                "quantity": "energy-interpolated differential point-flux estimate; not a native SGPS P4/P5/P6 channel",
+                "quantity": "energy-interpolated differential point-flux estimate; not a native SGPS P3–P7 channel",
                 "interpolation": "linear log(flux) versus log(energy) between adjacent positive, quality-valid native energy channels; no extrapolation or temporal filling",
                 "calibration_caveat": "Energy matching is not proven equality with the legacy EPS/EPEAD energy response, calibration or background. L1b nominal-energy and L2 calibrated-energy/temperature-correction eras differ.",
                 "uncertainty": "Independent-bracket propagation of provided instrument errors only; spectral curvature, correlated calibration and legacy-response mismatch are not quantified",

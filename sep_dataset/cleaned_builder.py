@@ -16,30 +16,24 @@ import numpy as np
 import pandas as pd
 
 from .compatible_builder import MISSING, STEPS, _atomic_csv, _atomic_json, file_sha256
-from .enhanced_builder import FEATURES, feature_columns
+from .enhanced_builder import feature_columns
+from .compatible_baseline import FEATURES, OMITTED_METADATA
 
 VERSION = "aligned-rowwise-clean-v1"
-WORKFLOW = "cleaned_twelve_feature_release"
-TEN_FEATURES = FEATURES[:10]
-TEN_WORKFLOW = "cleaned_ten_feature_release"
-REPAIRED_WORKFLOW = "repaired_ten_feature_release_v2"
-SOURCE_FILL_VALUES = {
-    "F": 9999.99,
-    "Vx": 99999.9,
-    "flow_speed": 99999.9,
-    "proton_density": 999.99,
-    "T": 9999999.0,
-}
+WORKFLOW = "cleaned_goes_feature_release_v1"
+TEN_FEATURES = FEATURES  # Import compatibility; supported features are GOES only.
+TEN_WORKFLOW = WORKFLOW
+REPAIRED_WORKFLOW = "repaired_goes_feature_release_v1"
+SOURCE_FILL_VALUES = {}
 STATUS_CODES = "OIEMDHSGU"
 
 
 def sanitize_values(values, feature):
     """Return float values with missing codes as NaN and a source-fill mask.
 
-    Positive OMNI fill values are matched exactly in their decimal and float32
-    representations. Real zero values and signed velocities are not missing.
+    Real zero flux measurements are preserved.
     The large-value guard also rejects conventional CDF-style fill magnitudes;
-    none of these twelve physical quantities legitimately approaches 1e29.
+    none of these GOES flux quantities legitimately approaches 1e29.
     """
     data = np.asarray(values, dtype=float).copy()
     source_fill = np.isfinite(data) & (np.abs(data) >= 1e29)
@@ -194,7 +188,7 @@ def _quality_summary(feature, q):
 def _selected_features(features):
     selected = tuple(FEATURES if features is None else features)
     if selected not in (tuple(FEATURES), tuple(TEN_FEATURES)):
-        raise ValueError("Cleaning supports the original ten features or all twelve features in their original order")
+        raise ValueError("Cleaning requires the seven GOES features in their declared order")
     return selected
 
 
@@ -209,15 +203,15 @@ def _check_output_features(output, entries):
 
 
 def clean_dataset(dataset_dir="data/processed/enhanced_1998_2025", *, outdir="data/processed/cleaned_1998_2025", features=None):
-    """Create ten or twelve aligned feature files from the source archive, offline.
+    """Create seven aligned GOES files from the unfiltered native archive.
 
-    The ten-feature cohort is selected before cleaning, so unavailable magnetic
-    rows cannot exclude usable samples from the original ten feature files.
+    This helper supplies interpolation and audit checks; the public release
+    workflow additionally applies calibrated-source, support and overlap gates.
     """
     root, output = Path(dataset_dir), Path(outdir)
     features = _selected_features(features)
-    workflow = TEN_WORKFLOW if features == tuple(TEN_FEATURES) else WORKFLOW
-    feature_label = "ten" if workflow == TEN_WORKFLOW else "twelve"
+    workflow = WORKFLOW
+    feature_label = "seven"
     if root.resolve() == output.resolve():
         raise ValueError("Cleaned output needs its own folder; collected inputs must remain unchanged")
     source_manifest = root / "dataset_manifest.json"
@@ -226,18 +220,12 @@ def clean_dataset(dataset_dir="data/processed/enhanced_1998_2025", *, outdir="da
     original = json.loads(source_manifest.read_text())
     if original.get("workflow") in (WORKFLOW, TEN_WORKFLOW):
         raise ValueError("Cleaning requires the unfiltered enhanced source archive, not an already cleaned dataset; excluded rows cannot be recovered from cleaned files")
-    source_entries = original.get("feature_files", [])
-    if workflow == TEN_WORKFLOW:
-        if original.get("workflow") != "enhanced_twelve_feature_research_release":
-            raise ValueError("Ten-feature cleanup requires the unfiltered enhanced source archive")
-        by_feature = {entry.get("feature"): entry for entry in source_entries}
-        if len(by_feature) != len(source_entries) or any(feature not in by_feature for feature in features):
-            raise ValueError("Source manifest must contain each original ten feature exactly once")
-        entries = [by_feature[feature] for feature in features]
-    else:
-        entries = source_entries
-        if [e.get("feature") for e in entries] != list(features):
-            raise ValueError("Cleaning requires a complete twelve-feature dataset in the original feature order")
+    from .enhanced_builder import NATIVE_WORKFLOW
+    if original.get("workflow") != NATIVE_WORKFLOW:
+        raise ValueError("Cleaning requires the unfiltered seven-feature GOES native archive")
+    entries = original.get("feature_files", [])
+    if [entry.get("feature") for entry in entries] != list(features):
+        raise ValueError("Source manifest must contain the seven GOES features exactly once and in order")
     _check_output_features(output, entries)
     output_manifest = output / "dataset_manifest.json"
     if output_manifest.is_file():
@@ -245,8 +233,10 @@ def clean_dataset(dataset_dir="data/processed/enhanced_1998_2025", *, outdir="da
         if saved_features != list(features):
             raise ValueError("Cleaned folder belongs to a different feature cohort; choose a new --outdir")
     columns = original.get("metadata_columns", [])
-    if len(columns) != 52 or not {"FlrOnset", "event_type"}.issubset(columns):
-        raise ValueError("Cleaning requires the original 52 metadata columns")
+    if any(column in OMITTED_METADATA for column in columns):
+        raise ValueError("GOES source contains retired solar-wind metadata")
+    if not {"FlrOnset", "event_type"}.issubset(columns):
+        raise ValueError("Cleaning requires declared flare metadata")
     rows = original.get("total_rows_per_feature")
     if type(rows) is not int or rows <= 0:
         raise ValueError("Source manifest has no positive sample count")
@@ -290,7 +280,7 @@ def clean_dataset(dataset_dir="data/processed/enhanced_1998_2025", *, outdir="da
     source_config_hash = hashlib.sha256(json.dumps(original.get("config", {}), sort_keys=True, default=str).encode()).hexdigest()
     config = {"version": VERSION, "features": list(features), "source_config_sha256": source_config_hash,
               "input_files": input_hashes, "input_quality_files": quality_hashes,
-              "cohort_policy": f"exclude a sample from all {feature_label} files when any selected feature has no valid anchors" if workflow == TEN_WORKFLOW else "exclude a sample from all twelve files when any feature has no valid anchors",
+              "cohort_policy": f"exclude a sample from all {feature_label} files when any selected feature has no valid anchors",
               "fill_policy": "linear interpolation within a row; nearest valid edge; one-anchor rows held constant; no cross-row fill",
               "source_fill_values": SOURCE_FILL_VALUES, "source_fill_matching": "exact decimal or float32 representation; abs>=1e29 also rejected"}
     output.mkdir(parents=True, exist_ok=True)
@@ -375,7 +365,7 @@ def clean_dataset(dataset_dir="data/processed/enhanced_1998_2025", *, outdir="da
                 _atomic_csv(qtarget, q)
                 restored = pd.read_csv(target, float_precision="round_trip", low_memory=False)
                 pd.testing.assert_frame_equal(kept_metadata, restored[columns], check_dtype=False, check_exact=True)
-                record = {"feature": feature, "filename": entry["filename"], "rows": retained, "columns": 340,
+                record = {"feature": feature, "filename": entry["filename"], "rows": retained, "columns": len(columns) + 288,
                           "source_metadata": entry.get("source_metadata", {}),
                           "source_file_sha256": input_hashes[feature], "source_quality_sha256": quality_hashes[feature],
                           "input_valid_values_sha256": anchor_hash,
@@ -408,7 +398,7 @@ def clean_dataset(dataset_dir="data/processed/enhanced_1998_2025", *, outdir="da
             "Interior gaps use linear interpolation (I); leading/trailing gaps use nearest available edges (E). One-anchor rows use the single available value and are explicitly flagged.",
             "No row is filled from another sample or its label. A sample with a wholly unavailable feature is removed from every feature file; see exclusions.csv.",
             "Existing O/D/H/U provenance is retained for unchanged values. Filled values are imputation, not new native observations; historical prefill provenance may remain unknown (U).",
-            "Known OMNI positive fill codes are treated as unavailable before interpolation; see feature_cleaning_summary.csv.",
+            "Unavailable flux values are identified before interpolation; see feature_cleaning_summary.csv.",
             "The original collected datasets, source caches and native audit files remain unchanged in the source dataset folder.",
             *[f"{r['feature']}: retained={retained}; missing_after=0; new_linear_points={r['new_linear_points']}; new_edge_points={r['new_edge_points']}; wholly_unavailable_source_rows={r['empty_feature_rows_before']}" for r in cleaning_rows]
         ]) + "\n"
@@ -449,9 +439,11 @@ def validate_cleaned_dataset(dataset_dir, *, allow_verifying=False):
         raise ValueError(f"Cleaned dataset is incomplete in {root}; run or resume clean first")
     manifest = json.loads(manifest_path.read_text())
     if manifest.get("workflow") not in (WORKFLOW, TEN_WORKFLOW, REPAIRED_WORKFLOW):
-        raise ValueError("Not a cleaned ten- or twelve-feature dataset manifest")
+        raise ValueError("Not a current GOES feature dataset manifest")
+    if any(column in OMITTED_METADATA for column in manifest.get("metadata_columns", [])):
+        raise ValueError("GOES output contains retired solar-wind metadata")
     repaired = manifest["workflow"] == REPAIRED_WORKFLOW
-    features = tuple(TEN_FEATURES) if manifest["workflow"] in (TEN_WORKFLOW, REPAIRED_WORKFLOW) else tuple(FEATURES)
+    features = tuple(FEATURES)
     if manifest.get("config", {}).get("features") != list(features):
         raise ValueError("Cleaned workflow/config feature selection disagrees")
     if manifest["config"] != json.loads((root / "build_config.json").read_text()):

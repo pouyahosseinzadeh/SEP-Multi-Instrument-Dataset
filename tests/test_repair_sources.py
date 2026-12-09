@@ -27,6 +27,7 @@ def setup_adapter(tmp_path, monkeypatch, *, unsupported=False, checksum=True):
     directory = root/"continuation_audit"
     directory.mkdir()
     original = json.loads((root/"dataset_manifest.json").read_text())
+    original["config"]["calibration_bank_sha256"] = file_sha256(bank)
     for row in (2, 3):
         onset = source.FlrOnset.iloc[row]
         grid = window_index(onset)
@@ -43,13 +44,14 @@ def setup_adapter(tmp_path, monkeypatch, *, unsupported=False, checksum=True):
     return root, original, adapter, artifact
 
 
-def test_old_finite_proton_estimates_are_recomputed_with_validated_response(tmp_path, monkeypatch):
+@pytest.mark.parametrize("feature", ("P3", "P4", "P5", "P6", "P7"))
+def test_old_finite_proton_estimates_are_recomputed_with_validated_response(tmp_path, monkeypatch, feature):
     root, manifest, adapter, _ = setup_adapter(tmp_path, monkeypatch)
-    entry = next(e for e in manifest["feature_files"] if e["feature"] == "P4")
+    entry = next(e for e in manifest["feature_files"] if e["feature"] == feature)
     before = file_sha256(root/entry["filename"])
-    old = read_feature(root, "P4")
+    old = read_feature(root, feature)
     frame, q = adapter.read_feature(entry, manifest["metadata_columns"], 4)
-    cols = [f"P4_{i}" for i in range(288, 0, -1)]
+    cols = [f"{feature}_{i}" for i in range(288, 0, -1)]
     np.testing.assert_array_equal(frame.loc[0, cols], old.loc[0, cols])
     assert not np.array_equal(frame.loc[2, cols], old.loc[2, cols])
     assert (frame.loc[2, cols].astype(float) > 0).all()

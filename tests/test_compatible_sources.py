@@ -8,7 +8,7 @@ import pytest
 import requests
 
 from sep_dataset.compatible_sources import (
-    FEATURES, INTEGRAL_COLUMNS, ISWA, LEGACY_END, CompatibleSourceStore,
+    FEATURES, PROTON_FEATURES, INTEGRAL_COLUMNS, ISWA, LEGACY_END, CompatibleSourceStore,
     SourceDataError, parse_legacy_goes, parse_noaa_csv,
 )
 
@@ -19,11 +19,11 @@ def _noaa_text(columns, rows):
 
 def test_legacy_predictors_use_uncorrected_differential_and_quality_flags():
     columns = []
-    for feature in ("P4", "P5", "P6"):
+    for feature in PROTON_FEATURES:
         columns += [f"{feature}W_UNCOR_FLUX", f"{feature}W_COR_FLUX", f"{feature}W_QUAL_FLAG", f"{feature}W_NUM_PTS"]
     text = _noaa_text(columns, [
-        "2014-01-01 00:00:00,0.0267,9,0,5,0.0189,9,0,5,0.00486,9,0,5",
-        "2014-01-01 00:05:00,0.0267,9,1,5,0.0189,9,0,0,-99999,9,0,5",
+        "2014-01-01 00:00:00,0.1,9,0,5,0.0267,9,0,5,0.0189,9,0,5,0.00486,9,0,5,0.002,9,0,5",
+        "2014-01-01 00:05:00,0.1,9,1,5,0.0267,9,1,5,0.0189,9,0,0,-99999,9,0,5,0.002,9,0,5",
     ])
     frame = parse_legacy_goes(text, "protons")
     assert frame[["P4", "P5", "P6"]].iloc[0].tolist() == [0.0267, 0.0189, 0.00486]
@@ -60,7 +60,7 @@ def test_strict_original_channels_not_substituted_in_2025(tmp_path, monkeypatch)
 
 
 def test_no_harmonization_or_different_channel_prefixes(tmp_path):
-    assert FEATURES == ("Vx", "flow_speed", "proton_density", "T", "F", "Xs", "Xl", "P4", "P5", "P6")
+    assert FEATURES == ("Xs", "Xl", "P3", "P4", "P5", "P6", "P7")
     with pytest.raises(ValueError, match="strict"):
         CompatibleSourceStore(tmp_path, channel_policy="harmonized")
     with pytest.raises(KeyError):
@@ -122,7 +122,7 @@ def test_xrs_resamples_native_measurements_without_assumed_rescaling(tmp_path, m
 
 def test_native_five_minute_predictors_expose_conservative_lookahead(tmp_path):
     store = CompatibleSourceStore(tmp_path, progress=None)
-    for feature in ("Vx", "flow_speed", "proton_density", "T", "F", "P4", "P5", "P6"):
+    for feature in PROTON_FEATURES:
         assert store.metadata(feature)["bin_lookahead_minutes"] == 5
 
 
@@ -131,13 +131,13 @@ def test_resumed_month_keeps_fresh_observation_precision(tmp_path, monkeypatch):
     stop = start + pd.Timedelta(minutes=5)
     value = 1.2345678901234567
     fresh = CompatibleSourceStore(tmp_path, progress=None)
-    data = pd.DataFrame(value, index=pd.DatetimeIndex([start], name="Time"),
-                        columns=["Vx", "flow_speed", "proton_density", "T", "F"])
+    data = pd.DataFrame({"Short_Wave": [value], "Long_Wave": [value], "satellite": ["GOES-18"]},
+                        index=pd.DatetimeIndex([start], name="Time"))
     monkeypatch.setattr(fresh, "_hapi", lambda *a, **k: data)
-    initial = fresh.range("F", start, stop)
+    initial = fresh.range("Xl", start, stop)
     resumed = CompatibleSourceStore(tmp_path, progress=None)
     monkeypatch.setattr(resumed, "_hapi", lambda *a, **k: pytest.fail("Expected parsed cache"))
-    np.testing.assert_array_equal(resumed.range("F", start, stop), initial)
+    np.testing.assert_array_equal(resumed.range("Xl", start, stop), initial)
 
 
 def test_unexpected_download_failure_raises_and_never_caches(tmp_path, monkeypatch):
@@ -170,7 +170,7 @@ def test_2020_transition_preserves_real_legacy_values_and_structural_missing(tmp
     store = CompatibleSourceStore(tmp_path, progress=None)
     # Real final monthly archive files contain only March 1–4 records.
     index = pd.date_range("2020-03-01T00:00Z", LEGACY_END, freq="5min", inclusive="left", name="Time")
-    frame = pd.DataFrame({"P4": 1., "P5": 2., "P6": 3., "channel_status": "measured_legacy_channel", "source_product": "NOAA", "source_satellite": "GOES-15"}, index=index)
+    frame = pd.DataFrame({"P3": .2, "P4": 1., "P5": 2., "P6": 3., "P7": .1, "channel_status": "measured_legacy_channel", "source_product": "NOAA", "source_satellite": "GOES-15"}, index=index)
     monkeypatch.setattr(store, "_legacy", lambda *a, **k: frame)
     series = store.range("P4", "2020-03-04T23:55Z", "2020-03-05T00:05Z")
     assert series.iloc[0] == 1
@@ -358,3 +358,22 @@ def test_integral_no_data_never_creates_false_nsep_labels(tmp_path, monkeypatch)
     assert labels.empty
     assert audit.event_type.isna().all()
     assert audit.status.tolist() == ["excluded_missing_label_flux"]
+
+
+@pytest.mark.parametrize("feature", ["Vx", "flow_speed", "proton_density", "T", "F"])
+def test_removed_features_are_rejected_before_network_or_cached_observations(tmp_path, monkeypatch, feature):
+    store = CompatibleSourceStore(tmp_path, progress=None)
+    monkeypatch.setattr(store, "_range", lambda *args: pytest.fail("Removed predictors must not access source data"))
+    with pytest.raises(KeyError):
+        store.range(feature, "2025-01-01", "2025-01-02")
+    with pytest.raises(KeyError):
+        store.quality_range(feature, "2025-01-01", "2025-01-02")
+    with pytest.raises(KeyError):
+        store.metadata(feature)
+
+
+def test_removed_source_group_is_rejected_before_fetch(tmp_path, monkeypatch):
+    store = CompatibleSourceStore(tmp_path, progress=None)
+    monkeypatch.setattr(store, "_hapi", lambda *a, **k: pytest.fail("No solar-wind source requests permitted"))
+    with pytest.raises(KeyError):
+        store._load_month("omni", pd.Timestamp("2025-01-01", tz="UTC"))

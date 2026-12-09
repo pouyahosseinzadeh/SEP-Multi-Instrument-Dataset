@@ -17,11 +17,11 @@ from scipy.stats import pearsonr, spearmanr
 
 from .proton_diagnostics import PROTON_FEATURES, plot_proton_years, summarize_proton_years
 
-FEATURES = ("Vx", "flow_speed", "proton_density", "T", "F", "Xs", "Xl", "P4", "P5", "P6")
-LOG_FEATURES = frozenset(("Xs", "Xl", "P4", "P5", "P6", "USFLUXL"))
-FEATURE_UNITS = {"Vx": "km/s", "flow_speed": "km/s", "proton_density": "cm^-3", "T": "K", "F": "nT",
-                 "Xs": "W/m^2", "Xl": "W/m^2", "P4": "cm^-2 s^-1 sr^-1 MeV^-1", "P5": "cm^-2 s^-1 sr^-1 MeV^-1",
-                 "P6": "cm^-2 s^-1 sr^-1 MeV^-1", "USFLUXL": "Mx", "R_VALUE": "catalog logarithmic quantity"}
+from .compatible_baseline import FEATURES
+
+LOG_FEATURES = frozenset(FEATURES)
+FEATURE_UNITS = {"Xs": "W/m^2", "Xl": "W/m^2",
+                 **{feature: "cm^-2 s^-1 sr^-1 MeV^-1" for feature in PROTON_FEATURES}}
 STATUS_CODES = "OIEMSGUDH"
 STEPS = 288
 
@@ -33,7 +33,6 @@ def _variable(values):
 def transform_summaries(frame: pd.DataFrame, mode="physical_log") -> pd.DataFrame:
     """Log10 positive window summaries for skewed flux channels only.
 
-    R_VALUE is already logarithmic and Vx is signed: neither is logged.
     Nonpositive summaries become unavailable only in the log variant.
     """
     if mode not in ("raw", "physical_log"):
@@ -94,6 +93,8 @@ def _reduce(x, min_points=1):
 
 
 def load_feature(path: Path, quality_path: Path, feature: str, native_min_points=3):
+    if feature not in FEATURES:
+        raise ValueError("Only GOES Xs, Xl, P3, P4, P5, P6 and P7 are supported")
     frame = pd.read_csv(path, low_memory=False, float_precision="round_trip")
     columns = ["{}_{}".format(feature, i) for i in range(STEPS, 0, -1)]
     if any(column not in frame for column in columns):
@@ -220,14 +221,14 @@ def _distribution_panels(values_by_feature, labels, outdir, name, ylabel, plt, a
 def run_paper_figures(dataset_dir, outdir, features=FEATURES, min_pairs=5, native_min_points=3):
     """Add publication diagnostics without modifying datasets or old figures.
 
-    Default uses only the original ten feature files. Passing a feature subset enables
+    Default uses the seven GOES feature files. Passing a feature subset enables
     focused inspection. Each data row, never each five-minute cell, is a sample
     for feature correlations. Native-only sensitivity uses O-coded points only.
     """
     dataset_dir, outdir = Path(dataset_dir), Path(outdir)
     input_manifest_path = dataset_dir / "dataset_manifest.json"
     input_manifest = json.loads(input_manifest_path.read_text()) if input_manifest_path.exists() else {}
-    cleaned = input_manifest.get("workflow") in ("cleaned_twelve_feature_release", "cleaned_ten_feature_release", "repaired_ten_feature_release_v2")
+    cleaned = input_manifest.get("workflow") in ("cleaned_twelve_feature_release", "cleaned_ten_feature_release", "repaired_ten_feature_release_v2", "repaired_goes_feature_release_v1")
     features = tuple(features)
     if not features or len(set(features)) != len(features) or any(f not in FEATURES for f in features):
         raise ValueError("Choose distinct supported paper features")
@@ -431,7 +432,7 @@ def run_paper_figures(dataset_dir, outdir, features=FEATURES, min_pairs=5, nativ
         "constant_guard": "Range <=1e-12 times maximum absolute value is treated as numerically constant.",
         "aggregates": ["window mean", "window median"],
         "spearman_transform_note": "A monotonic log10 preserves ranks for a fixed positive cohort; differences can arise when nonpositive summaries are excluded. See transform_sample_counts.csv.",
-        "transforms": {f: "log10 of positive window summary; nonpositive excluded" if f in LOG_FEATURES else "unchanged (already logarithmic)" if f == "R_VALUE" else "unchanged" for f in features},
+        "transforms": {f: "log10 of positive window summary; nonpositive excluded" if f in LOG_FEATURES else "unchanged" for f in features},
         "time_association_transform": "log10 positive instantaneous flux points; other features unchanged; distinct from log10 of window summaries",
         "native_only_policy": "only finite O-coded values; minimum {} per window; excludes I/E/M/S/G/U/D/H".format(native_min_points),
         "filled_policy": "finite saved values except structural S/remaining gaps G; includes flagged interpolation, median fill, derived SGPS, bounded causal holds and unknown-provenance historical values",

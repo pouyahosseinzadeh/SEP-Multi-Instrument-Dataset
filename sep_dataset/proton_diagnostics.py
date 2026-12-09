@@ -1,4 +1,4 @@
-"""Yearly P4/P5/P6 checks for the instrument transition."""
+"""Yearly P3–P7 checks for the instrument transition."""
 from __future__ import annotations
 
 import numpy as np
@@ -24,7 +24,7 @@ CLASSES = ((0, "NSEP", "#246482"), (1, "SEP", "#a84e30"))
 def summarize_proton_years(feature, years, summary):
     """Summarize each year's flare windows, retaining empty classes and years."""
     if feature not in PROTON_FEATURES:
-        raise ValueError("Yearly proton diagnostics support P4, P5 and P6")
+        raise ValueError("Yearly proton diagnostics support P3 through P7")
     years = np.asarray(years, dtype=int)
     labels = summary.event_type.to_numpy()
     if not len(years) or len(years) != len(summary) or not np.isin(labels, [0, 1]).all():

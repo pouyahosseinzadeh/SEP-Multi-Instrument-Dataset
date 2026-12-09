@@ -55,9 +55,9 @@ def test_plot_preserves_zero_and_marks_instrument_boundary(tmp_path):
     from matplotlib import pyplot as plt
 
     tables = [summarize_proton_years(feature, [2019, 2020, 2021, 2021, 2021], _windows())
-              for feature in ("P4", "P5", "P6")]
+              for feature in ("P3", "P4", "P5", "P6", "P7")]
     figure = plot_proton_years(pd.concat(tables), plt)
-    assert [ax.get_title(loc="left") for ax in figure.axes] == ["P4", "P5", "P6"]
+    assert [ax.get_title(loc="left") for ax in figure.axes] == ["P3", "P4", "P5", "P6", "P7"]
     assert all(ax.get_yscale() == "symlog" for ax in figure.axes)
     assert figure.axes[0].lines[0].get_ydata()[0] == 0
     assert 2020 < figure.axes[0].lines[-1].get_xdata()[0] < 2021

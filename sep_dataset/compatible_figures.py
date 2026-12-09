@@ -1,4 +1,4 @@
-"""Reproduce the original ten-file MEMSEP figure workflow.
+"""Create GOES X-ray and proton time-series figures.
 
 All class comparisons use the original flare rows, FlrOnset alignment, 288 time
 samples and energy columns. The original peak thresholds are retained, with an
@@ -19,24 +19,17 @@ import pandas as pd
 from scipy.stats import ttest_ind
 
 
-FEATURES = ("Vx", "flow_speed", "proton_density", "T", "F", "Xs", "Xl", "P4", "P5", "P6")
-EXTRA_FEATURES = ("USFLUXL", "R_VALUE")
-DISPLAY_NAMES = {
-    "Vx": "Vx", "flow_speed": "FlowSpeed", "proton_density": "ProtonDensity",
-    "T": "ProtonTemp", "F": "F", "Xs": "Xs", "Xl": "Xl", "P4": "P4", "P5": "P5", "P6": "P6",
-    "USFLUXL": "USFLUXL", "R_VALUE": "R_VALUE",
-}
+from .compatible_baseline import FEATURES
+from .compatible_sources import PROTON_FEATURES
+
+DISPLAY_NAMES = {feature: feature for feature in FEATURES}
 FEATURE_LABELS = {
-    "Vx": "Solar wind $V_x$", "flow_speed": "Solar wind speed",
-    "proton_density": "Proton density", "T": "Proton temperature",
-    "F": "IMF magnitude", "Xs": "Short-wave X-ray flux", "Xl": "Long-wave X-ray flux",
-    "P4": "P4 proton flux", "P5": "P5 proton flux", "P6": "P6 proton flux",
-    "USFLUXL": "Unsigned magnetic flux", "R_VALUE": "Magnetic R index",
+    "Xs": "Short-wave X-ray flux", "Xl": "Long-wave X-ray flux",
+    **{feature: f"{feature} proton flux" for feature in PROTON_FEATURES},
 }
-UNITS = {"Vx": "km/s", "flow_speed": "km/s", "proton_density": "cm$^{-3}$",
-         "T": "K", "F": "nT", "Xs": "W/m$^2$", "Xl": "W/m$^2$",
-         "P4": "protons/(cm$^2$ s sr MeV)", "P5": "protons/(cm$^2$ s sr MeV)",
-         "P6": "protons/(cm$^2$ s sr MeV)", "USFLUXL": "Mx", "R_VALUE": "native log R index"}
+UNITS = {"Xs": "W/m$^2$", "Xl": "W/m$^2$",
+         **{feature: "protons/(cm$^2$ s sr MeV)" for feature in PROTON_FEATURES}}
+REPAIRED_WORKFLOWS = ("repaired_goes_feature_release_v1", "repaired_ten_feature_release_v2")
 # The four original cuts match the notebook and exported summary tables.
 # The added >5 MeV display group requires a peak flux of at least 5 pfu.
 BAND_SELECTION = {5: ("sep_peak_1", 5.0), 10: ("sep_peak_2", 10.0), 30: ("sep_peak_3", 5.0),
@@ -159,6 +152,8 @@ def _find_dataset(dataset_dir: Path, feature: str) -> Path:
 
 
 def _read_feature(path: Path, feature: str) -> Tuple[pd.DataFrame, np.ndarray]:
+    if feature not in FEATURES:
+        raise ValueError("Only GOES Xs, Xl, P3, P4, P5, P6 and P7 are supported")
     frame = pd.read_csv(path, low_memory=False)
     required = timeseries_columns(feature)
     missing = [c for c in required if c not in frame]
@@ -434,7 +429,7 @@ def _run_tsne(values: np.ndarray, labels: np.ndarray, metadata: pd.DataFrame, fe
 def run_compatible_figures(dataset_dir, outdir, bands: Sequence[int] = (5, 10, 30, 60, 100),
                            features: Sequence[str] = FEATURES, tsne: bool = False,
                            tsne_max_samples: int = 3000, random_state: int = 42) -> dict:
-    """Write PNG/PDF figures and audit tables for all ten extended files.
+    """Write PNG/PDF figures and audit tables for the seven GOES features.
 
     Original energy cuts: >10 MeV peak >=10 pfu; >30, >60 and >100 MeV peak
     >=5 pfu. The added >5 MeV group uses sep_peak_1 >=5 pfu. The > sign refers
@@ -460,8 +455,9 @@ def run_compatible_figures(dataset_dir, outdir, bands: Sequence[int] = (5, 10, 3
     reference_metadata = None
     manifest = {
         "created_utc": datetime.now(timezone.utc).isoformat(),
-        "workflow": "original ten-feature MEMSEP full-window comparisons",
+        "workflow": "GOES-only full-window comparisons",
         "step_minutes": STEP_MINUTES, "steps": STEPS,
+        "proton_channel_definition": "Differential instrument channels; reference energies and nominal bands are instrument-specific and retained from the source metadata below. Modern estimates require documented legacy-response calibration. The integral thresholds selecting SEP display cohorts are separate quantities.",
         "alignment": "FlrOnset ceil to 5 minutes; bins from -24h to -5min relative to aligned onset",
         "time_axis_note": "Legacy displayed linspace(24,0,288) is retained in statistics only; last physical bin is -5 min.",
         "band_selection": {str(b): {"peak_column": BAND_SELECTION[b][0], "minimum_peak_pfu": BAND_SELECTION[b][1]} for b in bands},
@@ -476,7 +472,15 @@ def run_compatible_figures(dataset_dir, outdir, bands: Sequence[int] = (5, 10, 3
     }
     dataset_manifest_path = dataset_dir / "dataset_manifest.json"
     dataset_manifest = json.loads(dataset_manifest_path.read_text()) if dataset_manifest_path.exists() else {}
-    cleaned = dataset_manifest.get("workflow") in ("cleaned_twelve_feature_release", "cleaned_ten_feature_release", "repaired_ten_feature_release_v2")
+    reference_fields = ("feature", "units", "quantity", "GOES8_12_reference_nominal_band_MeV",
+                        "GOES15_native_reported_energy_MeV", "source", "instrument_response", "documentation")
+    manifest["proton_instrument_references"] = {
+        entry["feature"]: {field: entry.get("source_metadata", {})[field]
+                           for field in reference_fields if field in entry.get("source_metadata", {})}
+        for entry in dataset_manifest.get("feature_files", [])
+        if entry.get("feature") in PROTON_FEATURES and entry.get("feature") in features
+    }
+    cleaned = dataset_manifest.get("workflow") in ("cleaned_twelve_feature_release", "cleaned_ten_feature_release", *REPAIRED_WORKFLOWS)
     enhanced = cleaned or dataset_manifest.get("workflow") == "enhanced_twelve_feature_research_release"
     manifest["input_workflow"] = dataset_manifest.get("workflow", "original_or_external")
     if cleaned:
@@ -485,12 +489,10 @@ def run_compatible_figures(dataset_dir, outdir, bands: Sequence[int] = (5, 10, 3
         print("[FIGURES] {}: reading {}".format(feature, path.name), flush=True)
         frame, x = _read_feature(path, feature)
         note = ""
-        if dataset_manifest.get("workflow") == "repaired_ten_feature_release_v2" and feature in ("P4", "P5", "P6"):
+        if dataset_manifest.get("workflow") in REPAIRED_WORKFLOWS and feature in PROTON_FEATURES:
             note = "Legacy measurements and source-scoped, overlap-tested legacy-instrument-equivalent SGPS estimates; quality and calibration scope retained in release audits"
-        elif enhanced and feature in ("P4", "P5", "P6"):
+        elif enhanced and feature in PROTON_FEATURES:
             note = "Legacy measurements + flagged SGPS reference-energy estimates; detector responses differ"
-        elif enhanced and feature in EXTRA_FEATURES:
-            note = "Native MDI/HMI active-region patch values; five-minute grid includes bounded holds"
         if cleaned:
             note = (note + "; " if note else "") + "Partial windows interpolated/edge-filled; shared cohort excludes wholly unavailable feature rows"
         frame.attrs["source_note"] = note

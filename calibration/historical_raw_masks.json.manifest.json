@@ -1,0 +1,64 @@
+{
+  "schema": "sep-original-availability-v2",
+  "bundle_sha256": "464b2e759f69d4fecb5df144b1d28b6d8a6a6eaa0de7dba02610ec75340093fa",
+  "historical_rows": 17794,
+  "precision": "Observed anchors verified after twelve-significant-decimal-digit CSV canonicalization followed by little-endian float32 conversion; supplied observations are not changed; no flux values stored in this bundle.",
+  "missing_policy": "Nonfinite values, -99999/-9999 sentinels, large fill magnitudes and negative flux values are unavailable; measured zeros remain valid.",
+  "features": {
+    "Xs": {
+      "missing_points": 161202,
+      "observed_anchor_sha256_float32": "d42d272eb36463ab93d9912921979038c922960cdf393e14724445c412bed7b3",
+      "raw_file_sha256": "221594b2b81f2c0eb7b27537173bcecec1f078ccd0a90643eebad17866067c11",
+      "raw_filename": "1998_2013_MEMSEP_dataset_with_Xs.csv",
+      "shape": [
+        17794,
+        288
+      ],
+      "wholly_unavailable_rows": 315
+    },
+    "Xl": {
+      "missing_points": 161217,
+      "observed_anchor_sha256_float32": "5d509c2f006cdc5860305be50dbd176cee9efc54fc9b5d2a532baa158f1578a8",
+      "raw_file_sha256": "656fecfb141203d10d3cd00ecf53580574e418de822d267aa423529f9d5c8ac9",
+      "raw_filename": "1998_2013_MEMSEP_dataset_with_Xl.csv",
+      "shape": [
+        17794,
+        288
+      ],
+      "wholly_unavailable_rows": 315
+    },
+    "P4": {
+      "missing_points": 48419,
+      "observed_anchor_sha256_float32": "acc70f46c1e87d86deed66ad6c7ba2ed36bb041c30f01facc230e9ea99680353",
+      "raw_file_sha256": "db7ff231179850c67e566e51dc613452d62c195234b520e5a072e011ce8e61c4",
+      "raw_filename": "1998_2013_MEMSEP_dataset_with_P4.csv",
+      "shape": [
+        17794,
+        288
+      ],
+      "wholly_unavailable_rows": 113
+    },
+    "P5": {
+      "missing_points": 48522,
+      "observed_anchor_sha256_float32": "ee0379b11fdbb8470d547f8e1d45804140ddc05e3185e57314185e739bf69b3d",
+      "raw_file_sha256": "4b301941ec7bea08fc6e9ecd0157318f030a6096e8b0904dc7f97dc1779754b9",
+      "raw_filename": "1998_2013_MEMSEP_dataset_with_P5.csv",
+      "shape": [
+        17794,
+        288
+      ],
+      "wholly_unavailable_rows": 113
+    },
+    "P6": {
+      "missing_points": 478629,
+      "observed_anchor_sha256_float32": "836ca60e2486b97dcb883fbab754db5681b52396c7471ae2bee53aa055e6db92",
+      "raw_file_sha256": "1da8ae1e32fcaa645f3321dd07054b9d5ad34cbe4501226f22ef614da971972c",
+      "raw_filename": "1998_2013_MEMSEP_dataset_with_P6.csv",
+      "shape": [
+        17794,
+        288
+      ],
+      "wholly_unavailable_rows": 1622
+    }
+  }
+}

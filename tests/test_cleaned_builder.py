@@ -1,4 +1,4 @@
-"""Regression checks for aligned, row-wise offline cleaning of twelve features."""
+"""Regression checks for aligned, row-wise offline cleaning of seven GOES features."""
 import hashlib
 import json
 from pathlib import Path
@@ -11,7 +11,7 @@ import pytest
 from sep_dataset import cleaned_builder as cb
 
 
-FEATURES = ("Vx", "flow_speed", "proton_density", "T", "F", "Xs", "Xl", "P4", "P5", "P6", "USFLUXL", "R_VALUE")
+FEATURES = cb.FEATURES
 
 
 def columns(feature):
@@ -22,7 +22,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def fixture_enhanced(root, *, missing_rows=None, all_empty=False):
+def fixture_enhanced(root, *, missing_rows=None, all_empty=False, cleaning_examples=True):
     """Construct source measurements independently of the cleaning code."""
     root.mkdir()
     (root / "quality").mkdir()
@@ -32,36 +32,35 @@ def fixture_enhanced(root, *, missing_rows=None, all_empty=False):
         "FlrOnset": ["1998-01-02 03:00:00", "2014-01-02 03:00:00", "2025-01-02 03:00:00", "2025-02-02 03:00:00"],
         "event_type": [0, 1, 0, 1],
         "noaa_active_region": [8124, 11944, 13944, 13950],
-        **{f"metadata_{i}": [i] * n for i in range(48)},
+        **{f"sep_peak_{i}": [0., 20., 0., 30.] for i in range(1, 6)},
+        **{f"metadata_{i}": [i] * n for i in range(36)},
     })
-    assert len(metadata.columns) == 52
+    assert len(metadata.columns) == 45
     entries = []
     for feature in FEATURES:
         values = np.tile(np.arange(1.0, 289.0), (n, 1))
-        if feature == "Vx":
-            values *= -1
         masks = np.full((n, 288), "O", dtype="U1")
         values[0, [0, 1, 100, 101, 287]] = -9999
         masks[0, [0, 1, 100, 101, 287]] = "G"
         if feature == "P4":
             masks[0, 20:22] = ["D", "H"]
-        if feature == "P5":
+        if cleaning_examples and feature == "P5":
             values[1] = -9999
             values[1, 100] = 0.0
             masks[1] = "S"
             masks[1, 100] = "D"
-        if feature == "R_VALUE":
+        if cleaning_examples and feature == "P7":
             values[2] = -9999
             masks[2] = "G"
-            values[3] = 0.0  # Zero is a real R value, not missing.
-        if feature == "F":
-            values[3] = float(np.float32(9999.99))
+            values[3] = 0.0  # Zero is a real flux value, not missing.
+        if cleaning_examples and feature == "Xs":
+            values[3] = -9999.
             values[3, [10, 280]] = [5.0, 15.0]
             masks[3] = "U"  # Frozen source provenance is preserved separately.
         for row in (missing_rows or {}).get(feature, []):
             values[row] = -9999
             masks[row] = "G"
-        if all_empty and feature == "R_VALUE":
+        if all_empty and feature == "P7":
             values[:] = -9999
             masks[:] = "G"
         name = f"1998_2025_MEMSEP_dataset_with_{feature}_filled.csv"
@@ -77,12 +76,12 @@ def fixture_enhanced(root, *, missing_rows=None, all_empty=False):
         })
         qpath = root / "quality" / f"{feature}_quality.csv"
         quality.to_csv(qpath, index=False)
-        entries.append({"feature": feature, "filename": name, "rows": n, "columns": 340,
+        entries.append({"feature": feature, "filename": name, "rows": n, "columns": 333,
                         "sha256": digest(path), "quality_sha256": digest(qpath),
                         "source_metadata": {"units": "test units"}, "source_records": [],
                         "audit_files_sha256": {}})
     config = {"version": "fixture_enhanced_v1", "end_date_inclusive": "2025-12-31", "features": list(FEATURES)}
-    manifest = {"workflow": "enhanced_twelve_feature_research_release", "status": "complete_with_reported_unavailability",
+    manifest = {"workflow": "goes_native_acquisition_v1", "status": "complete_with_reported_unavailability",
                 "config": config, "metadata_columns": list(metadata.columns),
                 "total_rows_per_feature": n, "feature_files": entries}
     (root / "dataset_manifest.json").write_text(json.dumps(manifest))
@@ -119,8 +118,8 @@ def test_cleaning_fills_each_feature_and_keeps_shared_ids_and_original_measureme
     assert cb.validate_cleaned_dataset(output)["valid"]
     for feature in FEATURES:
         frame = read_feature(output, feature)
-        assert frame.shape == (3, 340)
-        pd.testing.assert_frame_equal(frame.iloc[:, :52], metadata.iloc[[0, 1, 3]].reset_index(drop=True), check_dtype=False)
+        assert frame.shape == (3, 333)
+        pd.testing.assert_frame_equal(frame.iloc[:, :45], metadata.iloc[[0, 1, 3]].reset_index(drop=True), check_dtype=False)
         values = frame[columns(feature)].to_numpy()
         assert np.isfinite(values).all() and not (values == -9999).any()
         q = read_quality(output, feature)
@@ -128,7 +127,7 @@ def test_cleaning_fills_each_feature_and_keeps_shared_ids_and_original_measureme
         assert q.row_index.tolist() == [0, 1, 2]
         assert q.source_row_index.tolist() == [0, 1, 3]
         assert q.missing_points_after.eq(0).all()
-        sign = -1 if feature == "Vx" else 1
+        sign = 1
         expected = np.arange(1.0, 289.0) * sign
         expected[:2] = 3 * sign
         expected[-1] = 287 * sign
@@ -142,19 +141,18 @@ def test_cleaning_fills_each_feature_and_keeps_shared_ids_and_original_measureme
     assert np.array_equal(read_feature(output, "P5")[columns("P5")].iloc[1], np.zeros(288))
     assert read_quality(output, "P5").point_status.iloc[1][100] == "D"
     assert read_quality(output, "P4").point_status.iloc[0][20:22] == "DH"
-    assert read_feature(output, "Vx")[columns("Vx")].to_numpy().max() < 0
-    assert read_feature(output, "R_VALUE")[columns("R_VALUE")].iloc[2].eq(0).all()
-    f = read_feature(output, "F")[columns("F")].iloc[2].to_numpy()
+    assert read_feature(output, "P7")[columns("P7")].iloc[2].eq(0).all()
+    f = read_feature(output, "Xs")[columns("Xs")].iloc[2].to_numpy()
     np.testing.assert_allclose(f[:11], 5)
     np.testing.assert_allclose(f[10:281], np.linspace(5, 15, 271))
     np.testing.assert_allclose(f[280:], 15)
     exclusions = pd.read_csv(output / "exclusions.csv")
     assert exclusions.sample_id.tolist() == ["flare-2"]
-    assert exclusions.empty_R_VALUE.tolist() == [True]
+    assert exclusions.empty_P7.tolist() == [True]
     assert {str(p.relative_to(source)): digest(p) for p in source.rglob("*") if p.is_file()} == before
 
 
-def test_missing_row_in_any_feature_is_removed_from_all_twelve_files(tmp_path):
+def test_missing_row_in_any_feature_is_removed_from_all_seven_files(tmp_path):
     source, output = tmp_path / "enhanced", tmp_path / "cleaned"
     fixture_enhanced(source, missing_rows={"P6": [3]})
     result = cb.clean_dataset(source, outdir=output)
@@ -165,45 +163,42 @@ def test_missing_row_in_any_feature_is_removed_from_all_twelve_files(tmp_path):
     dropped = pd.read_csv(output / "exclusions.csv").set_index("sample_id")
     assert set(dropped.index) == {"flare-2", "flare-3"}
     assert bool(dropped.loc["flare-3", "empty_P6"])
-    assert bool(dropped.loc["flare-2", "empty_R_VALUE"])
+    assert bool(dropped.loc["flare-2", "empty_P7"])
 
 
-def test_source_specific_positive_fill_codes_do_not_become_real_values(tmp_path):
-    source, output = tmp_path / "enhanced", tmp_path / "cleaned"
+@pytest.mark.parametrize("fill", [-9999., -99999., np.inf, np.nan, 1e31])
+def test_unavailable_flux_codes_do_not_become_real_values(tmp_path, fill):
+    source, output = tmp_path / "native", tmp_path / "cleaned"
     fixture_enhanced(source)
-    for feature, fill, anchors in [
-        ("Vx", 99999.9, [-400.0, -300.0]),
-        ("flow_speed", 99999.9, [300.0, 400.0]),
-        ("proton_density", 999.99, [0.0, 10.0]),
-        ("T", 9999999.0, [10000.0, 20000.0]),
-    ]:
+    for feature in ("Xs", "P3", "P7"):
         path = source / f"1998_2025_MEMSEP_dataset_with_{feature}_filled.csv"
         frame = read_feature(source, feature)
-        frame.loc[3, columns(feature)] = float(np.float32(fill))
-        frame.loc[3, [columns(feature)[10], columns(feature)[280]]] = anchors
+        frame.loc[3, columns(feature)] = fill
+        frame.loc[3, [columns(feature)[10], columns(feature)[280]]] = [0.0, 10.0]
         frame.to_csv(path, index=False)
         refresh_entry(source, feature)
     cb.clean_dataset(source, outdir=output)
-    for feature, low, high in [("Vx", -400, -300), ("flow_speed", 300, 400), ("proton_density", 0, 10), ("T", 10000, 20000)]:
+    for feature in ("Xs", "P3", "P7"):
         values = read_feature(output, feature)[columns(feature)].iloc[2].to_numpy()
-        assert values.min() == low and values.max() == high
-        np.testing.assert_allclose(values[10:281], np.linspace(low, high, 271))
+        np.testing.assert_allclose(values[:11], 0)
+        np.testing.assert_allclose(values[10:281], np.linspace(0, 10, 271))
+        np.testing.assert_allclose(values[280:], 10)
 
 
 def test_fill_only_f_row_is_excluded_without_borrowing_another_sample(tmp_path):
     source, output = tmp_path / "enhanced", tmp_path / "cleaned"
     fixture_enhanced(source)
-    path = source / "1998_2025_MEMSEP_dataset_with_F_filled.csv"
-    frame = read_feature(source, "F")
-    frame.loc[1, columns("F")] = 9999.99
+    path = source / "1998_2025_MEMSEP_dataset_with_Xs_filled.csv"
+    frame = read_feature(source, "Xs")
+    frame.loc[1, columns("Xs")] = -9999.
     frame.to_csv(path, index=False)
-    refresh_entry(source, "F")
+    refresh_entry(source, "Xs")
     result = cb.clean_dataset(source, outdir=output)
     assert result["total_rows_per_feature"] == 2
     for feature in FEATURES:
         assert read_quality(output, feature).sample_id.tolist() == ["flare-0", "flare-3"]
     dropped = pd.read_csv(output / "exclusions.csv").set_index("sample_id")
-    assert bool(dropped.loc["flare-1", "empty_F"])
+    assert bool(dropped.loc["flare-1", "empty_Xs"])
 
 
 def test_nonfinite_values_are_missing_before_shared_cohort_selection(tmp_path):
@@ -264,7 +259,7 @@ def test_all_samples_excluded_is_reported_as_failure_not_completed_release(tmp_p
         cb.clean_dataset(source, outdir=output)
     assert not (output / "dataset_manifest.json").exists()
     dropped = pd.read_csv(output / "exclusions.csv")
-    assert len(dropped) == 4 and dropped.empty_R_VALUE.all()
+    assert len(dropped) == 4 and dropped.empty_P7.all()
 
 
 def test_storage_preflight_preserves_input_and_does_not_publish_completion(tmp_path, monkeypatch):

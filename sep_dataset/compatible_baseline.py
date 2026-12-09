@@ -1,7 +1,7 @@
-"""Frozen copies of the ten published historical feature datasets.
+"""Published historical GOES feature datasets.
 
 The extension must append to these records, never rebuild or relabel them.
-Only the extra energy-bucket ``Label`` column in the Zenodo copies is dropped.
+The auxiliary energy-bucket label and solar-wind metadata are excluded from exports.
 """
 from __future__ import annotations
 
@@ -17,7 +17,13 @@ import pandas as pd
 import requests
 
 
-FEATURES = ("Vx", "flow_speed", "proton_density", "T", "F", "Xs", "Xl", "P4", "P5", "P6")
+FEATURES = ("Xs", "Xl", "P3", "P4", "P5", "P6", "P7")
+OMITTED_METADATA = ("SW Temp", "SW Velocity", "SW Density", "IMF B", "IMF Bx", "IMF By", "IMF Bz")
+
+
+def without_omni_metadata(frame: pd.DataFrame) -> pd.DataFrame:
+    """Project archival catalogs onto the GOES release metadata schema."""
+    return frame.drop(columns=[name for name in OMITTED_METADATA if name in frame]).copy()
 ZENODO_RECORD = "17595580"
 HISTORICAL_END = "2013-12-31"
 STEPS = 288
@@ -37,11 +43,6 @@ class BaselineSpec:
 
 BASELINES = {
     x.feature: x for x in (
-        BaselineSpec("Vx", "Vx.csv", 97371010, "9d69e5b4911699a2f8b1824295ac4b98"),
-        BaselineSpec("flow_speed", "V.csv", 92657375, "d26db8784a354e8e0e60999f4d81d1c3"),
-        BaselineSpec("proton_density", "Np.csv", 102313281, "1d5c90b8b208e996de62e1918d29c052"),
-        BaselineSpec("T", "Tp.csv", 56026173, "3e7f5f2897aa6eb19293b56d67df6187"),
-        BaselineSpec("F", "F.csv", 100762551, "f56b8fa3a6daf00df62d17993cf4e0a3"),
         BaselineSpec("Xs", "Xs.csv", 62867345, "ae19071faf60f5713a20fe0d0b10a10a"),
         BaselineSpec("Xl", "Xl.csv", 63455644, "1a3575afc5ac050b3a0acf99723e616c"),
         BaselineSpec("P4", "P4.csv", 49202583, "87e930b78446d587c9c6ec06997a9cd3"),
@@ -51,6 +52,10 @@ BASELINES = {
 }
 
 
+FROZEN_FEATURES = tuple(BASELINES)
+NEW_HISTORICAL_FEATURES = ("P3", "P7")
+
+
 def window_columns(feature: str) -> list[str]:
     if feature not in FEATURES:
         raise ValueError(f"Unknown original feature: {feature}")
@@ -58,7 +63,7 @@ def window_columns(feature: str) -> list[str]:
 
 
 def original_metadata_path() -> Path:
-    return Path(__file__).resolve().parents[1] / "1998_2013_MEMSEP_dataset.csv"
+    return Path(__file__).resolve().parents[1] / "calibration" / "historical_flare_catalog.csv.gz"
 
 
 def read_original_metadata(path: str | Path | None = None) -> pd.DataFrame:
@@ -66,7 +71,7 @@ def read_original_metadata(path: str | Path | None = None) -> pd.DataFrame:
     frame = pd.read_csv(p, float_precision="round_trip", low_memory=False)
     if "FlrOnset" not in frame or "event_type" not in frame:
         raise ValueError(f"Historical metadata lacks FlrOnset/event_type: {p}")
-    return frame
+    return without_omni_metadata(frame)
 
 
 def file_md5(path: Path) -> str:
@@ -147,7 +152,7 @@ def locate_baseline(feature: str, cache_dir: str | Path, baseline_dir: str | Pat
 
 
 def load_baseline(feature: str, path: str | Path, metadata: pd.DataFrame | None = None) -> pd.DataFrame:
-    expected = (metadata if metadata is not None else read_original_metadata()).reset_index(drop=True)
+    expected = without_omni_metadata(metadata if metadata is not None else read_original_metadata()).reset_index(drop=True)
     frame = pd.read_csv(path, float_precision="round_trip", low_memory=False)
     if "Label" in frame:
         # Published Label is an auxiliary energy bucket, not a second binary
@@ -158,6 +163,7 @@ def load_baseline(feature: str, path: str | Path, metadata: pd.DataFrame | None 
                    for label, event in zip(frame["Label"].astype(str), frame["event_type"])):
             raise ValueError(f"Unrecognized or incompatible auxiliary baseline Label in {path}")
         frame = frame.drop(columns="Label")
+    frame = without_omni_metadata(frame)
     columns = list(expected.columns) + window_columns(feature)
     if list(frame.columns) != columns:
         raise ValueError(f"Baseline {feature} must have original metadata followed by its 288 ordered values: {path}")

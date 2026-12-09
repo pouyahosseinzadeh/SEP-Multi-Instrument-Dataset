@@ -10,12 +10,29 @@ import pandas as pd
 from scipy.stats import ttest_ind
 
 from sep_dataset.compatible_figures import (
-    BAND_SELECTION, adjust_pvalues_bh, band_masks, full_window_pca,
+    BAND_SELECTION, FEATURES, _read_feature, adjust_pvalues_bh, band_masks, full_window_pca,
     mean_ci, profile_statistics, run_compatible_figures, timeseries_columns,
 )
 
 
 class CompatibleFigureTests(unittest.TestCase):
+    def test_supported_scope_contains_only_goes_channels(self):
+        self.assertEqual(tuple(FEATURES), ("Xs", "Xl", "P3", "P4", "P5", "P6", "P7"))
+        with self.assertRaisesRegex(ValueError, "feature selection"):
+            run_compatible_figures(Path("unused"), Path("unused"), features=("Vx",))
+
+    def test_reader_accepts_45_metadata_columns_and_288_goes_bins(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "goes.csv"
+            metadata = pd.DataFrame({"FlrOnset": ["2025-01-01"], "event_type": [1],
+                                     **{"metadata_%s" % i: [i] for i in range(43)}})
+            values = pd.DataFrame(1., index=[0], columns=timeseries_columns("Xs"))
+            pd.concat([metadata, values], axis=1).to_csv(path, index=False)
+            frame, x = _read_feature(path, "Xs")
+            self.assertEqual(frame.shape, (1, 333))
+            self.assertEqual(x.shape, (1, 288))
+            self.assertEqual(frame.columns[:45].tolist(), metadata.columns.tolist())
+
     def test_energy_cuts_use_correct_peak_columns_including_five_mev(self):
         # A >10-MeV NOAA event is not automatically a >100-MeV event.
         frame = pd.DataFrame({"event_type": [0, 1, 1, 1],
@@ -43,14 +60,14 @@ class CompatibleFigureTests(unittest.TestCase):
     def test_original_normal_ci_and_welch_test_are_preserved(self):
         rng = np.random.RandomState(5)
         sep, nsep = rng.normal(size=(8, 288)), rng.normal(0.5, 2, size=(15, 288))
-        stats = profile_statistics(sep, nsep, "Vx", 10)
+        stats = profile_statistics(sep, nsep, "Xl", 10)
         np.testing.assert_allclose(stats.sep_mean, sep.mean(axis=0))
         np.testing.assert_allclose(stats.sep_ci95_halfwidth, 1.959963984540054 * sep.std(axis=0, ddof=1)/np.sqrt(8))
         np.testing.assert_allclose(stats.p_value, ttest_ind(sep, nsep, axis=0, equal_var=False).pvalue)
         self.assertEqual(stats.hours_before_aligned_flare.iloc[-1], 5/60)
         self.assertEqual(stats.legacy_display_hours.iloc[-1], 0)
-        self.assertEqual(stats.column.iloc[0], "Vx_288")
-        self.assertEqual(stats.column.iloc[-1], "Vx_1")
+        self.assertEqual(stats.column.iloc[0], "Xl_288")
+        self.assertEqual(stats.column.iloc[-1], "Xl_1")
 
     def test_bh_correction_has_known_values_and_handles_unavailable_tests(self):
         result = adjust_pvalues_bh(np.array([0.01, 0.04, 0.03, np.nan, 0.9]))
@@ -109,16 +126,16 @@ class CompatibleFigureTests(unittest.TestCase):
                                   "event_type": [0]*8+[1]*4,
                                   "sep_peak_1": [0]*8+[5, 8, 20, 30],
                                   "sep_peak_2": [0]*8+[12]*4})
-            frame = pd.concat([frame, pd.DataFrame(rng.normal(size=(12, 288)), columns=timeseries_columns("Vx"))], axis=1)
-            frame.to_csv(dataset / "1998_2025_MEMSEP_dataset_with_Vx_filled.csv", index=False)
-            pd.DataFrame({"feature": ["Vx"], "missing_fraction_before": [0.5], "missing_fraction_after": [0.0]}).to_csv(dataset / "quality_summary.csv", index=False)
+            frame = pd.concat([frame, pd.DataFrame(rng.normal(size=(12, 288)), columns=timeseries_columns("Xl"))], axis=1)
+            frame.to_csv(dataset / "1998_2025_MEMSEP_dataset_with_Xl_filled.csv", index=False)
+            pd.DataFrame({"feature": ["Xl"], "missing_fraction_before": [0.5], "missing_fraction_after": [0.0]}).to_csv(dataset / "quality_summary.csv", index=False)
             (dataset / "quality").mkdir()
             pd.DataFrame({"row_index": np.arange(12), "sample_id": ["sample{}".format(i) for i in range(12)],
                           "origin": ["baseline"]*8+["extension"]*4, "unavailable_channel": [False]*12,
-                          "observed_points": [np.nan]*8+[144]*4, "median_filled_points": [np.nan]*8+[0]*4}).to_csv(dataset / "quality" / "Vx_quality.csv", index=False)
+                          "observed_points": [np.nan]*8+[144]*4, "median_filled_points": [np.nan]*8+[0]*4}).to_csv(dataset / "quality" / "Xl_quality.csv", index=False)
             # The existing cleaned data can retain provenance in numerical
             # tables without printing methods footnotes across every figure.
-            (dataset / "dataset_manifest.json").write_text(json.dumps({"workflow": "cleaned_twelve_feature_release"}))
+            (dataset / "dataset_manifest.json").write_text(json.dumps({"workflow": "repaired_goes_feature_release_v1"}))
             from matplotlib.figure import Figure
             drawn_text = []
             original_text = Figure.text
@@ -128,19 +145,19 @@ class CompatibleFigureTests(unittest.TestCase):
                 return original_text(fig, x, y, text, *args, **kwargs)
 
             with patch.object(Figure, "text", record_text):
-                result = run_compatible_figures(dataset, root / "figures", bands=(5, 10), features=("Vx",))
+                result = run_compatible_figures(dataset, root / "figures", bands=(5, 10), features=("Xl",))
             manifest = json.loads(Path(result["manifest"]).read_text())
-            self.assertEqual(manifest["features"]["Vx"]["bands"]["10"]["sep_samples"], 4)
+            self.assertEqual(manifest["features"]["Xl"]["bands"]["10"]["sep_samples"], 4)
             self.assertTrue(manifest["quality"]["prefill_quality_available"])
-            self.assertTrue((root / "figures" / "figs_gt10" / "curves_Vx_gt10.png").is_file())
-            self.assertTrue((root / "figures" / "figs_gt10" / "Vx_pca_loadings_heatmap.pdf").is_file())
-            self.assertTrue((root / "figures" / "figs_gt5" / "curves_Vx_gt5.png").is_file())
+            self.assertTrue((root / "figures" / "figs_gt10" / "curves_Xl_gt10.png").is_file())
+            self.assertTrue((root / "figures" / "figs_gt10" / "Xl_pca_loadings_heatmap.pdf").is_file())
+            self.assertTrue((root / "figures" / "figs_gt5" / "curves_Xl_gt5.png").is_file())
             self.assertEqual(manifest["band_selection"]["5"], {"peak_column": "sep_peak_1", "minimum_peak_pfu": 5.0})
             quality = pd.read_csv(root / "figures" / "feature_quality_summary.csv")
             self.assertEqual(quality.prefill_rows_without_audit.iloc[0], 8)
             self.assertEqual(quality.audited_missing_fraction_before.iloc[0], 0.5)
             for band in (5, 10):
-                stats = pd.read_csv(root / "figures" / f"figs_gt{band}" / "Vx_profile_statistics.csv")
+                stats = pd.read_csv(root / "figures" / f"figs_gt{band}" / "Xl_profile_statistics.csv")
                 self.assertEqual(len(stats), 288)
                 for column in ("p_value", "q_value_bh_within_feature_band", "sep_ci95_halfwidth", "nsep_ci95_halfwidth"):
                     self.assertTrue(np.isfinite(stats[column]).all(), column)
@@ -149,7 +166,7 @@ class CompatibleFigureTests(unittest.TestCase):
             rendered = "\n".join(drawn_text).lower()
             for phrase in ("pointwise cis", "bh correction across", "raw welch", "bh q <", "legacy measurements + flagged", "partial windows interpolated/edge-filled"):
                 self.assertNotIn(phrase, rendered)
-            scores = pd.read_csv(root / "figures" / "figs_gt10" / "Vx_pca_scores.csv")
+            scores = pd.read_csv(root / "figures" / "figs_gt10" / "Xl_pca_scores.csv")
             self.assertEqual(scores.sample_id.iloc[0], "sample0")
             self.assertEqual(scores.origin.iloc[-1], "extension")
             self.assertTrue((root / "figures" / "feature_quality_by_origin.csv").exists())

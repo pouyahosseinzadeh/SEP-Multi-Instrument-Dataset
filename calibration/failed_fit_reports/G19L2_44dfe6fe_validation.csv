@@ -1,0 +1,11 @@
+feature,regime,calibration_passed,reference_kind,requested_rows,valid_pairs,coverage,median_relative_bias,median_absolute_relative_error,r2,observed_median,predicted_median,absolute_error_p95
+P3,quiet,False,calibrated_reference_bridge,0,0,0.0,,,,,,
+P3,event,False,calibrated_reference_bridge,512,511,0.998046875,-0.06218783779471282,0.10047525777360022,0.9876425717065936,1.017458012163085,0.9203770285193286,1.999423698855809
+P4,quiet,False,calibrated_reference_bridge,0,0,0.0,,,,,,
+P4,event,False,calibrated_reference_bridge,512,511,0.998046875,-0.10508555757576021,0.11276716270324905,0.984658369981628,0.20032906207423157,0.18201475829720482,0.734239129049397
+P5,quiet,False,calibrated_reference_bridge,0,0,0.0,,,,,,
+P5,event,False,calibrated_reference_bridge,512,512,1.0,-0.0932061033616376,0.0995262242157271,0.8067933961850672,0.020427030202848924,0.01880124292422304,0.2651384237627517
+P6,quiet,False,calibrated_reference_bridge,0,0,0.0,,,,,,
+P6,event,False,calibrated_reference_bridge,512,512,1.0,-0.006681892184799976,0.0167206509152642,0.5939780571086015,0.004397467896429234,0.004380089285618428,0.01977873333446111
+P7,quiet,False,calibrated_reference_bridge,0,0,0.0,,,,,,
+P7,event,False,calibrated_reference_bridge,512,512,1.0,-0.00266129135151566,0.014394577678342513,0.1902749071676857,0.00233651756932474,0.0023350611388463158,0.007691490508849574

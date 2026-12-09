@@ -106,8 +106,6 @@ def release(root, features=bm.FEATURES):
     entries = []
     for j, feature in enumerate(features):
         x = 5 + labels[:, None] * 15 + np.sin(np.arange(288)[None, :] / 20) + (np.arange(len(labels)) % 3)[:, None] * .05
-        if feature == "Vx":
-            x = -x
         path = root / ("1998_2025_MEMSEP_dataset_with_{}_filled.csv".format(feature))
         pd.concat([metadata, pd.DataFrame(x, columns=["{}_{}".format(feature, i) for i in range(288, 0, -1)])], axis=1).to_csv(path, index=False)
         quality = pd.DataFrame({"row_index": range(len(labels)), "sample_id": ["sample-{}".format(i) for i in range(len(labels))],
@@ -117,7 +115,7 @@ def release(root, features=bm.FEATURES):
         qpath = root / "quality" / (feature + "_quality.csv")
         quality.to_csv(qpath, index=False)
         entries.append({"feature": feature, "filename": path.name, "sha256": _digest(path), "quality_sha256": _digest(qpath)})
-    manifest = {"workflow": "repaired_ten_feature_release_v2", "metadata_columns": list(metadata.columns),
+    manifest = {"workflow": "repaired_goes_feature_release_v1", "metadata_columns": list(metadata.columns),
                 "total_rows_per_feature": len(metadata), "feature_files": entries}
     (root / "calibration_bank.json").write_text(json.dumps({"artifacts": []}))
     manifest["audit_files_sha256"] = {"calibration_bank.json": _digest(root / "calibration_bank.json")}
@@ -127,20 +125,20 @@ def release(root, features=bm.FEATURES):
 
 def test_old_unrepaired_release_is_rejected_before_analysis(tmp_path):
     (tmp_path / "dataset_manifest.json").write_text(json.dumps({"workflow": "cleaned_ten_feature_release"}))
-    with pytest.raises(ValueError, match="repaired ten-feature"):
+    with pytest.raises(ValueError, match="repaired GOES"):
         bm._load_inputs(tmp_path, bm.FEATURES)
 
 
-def test_actual_twenty_cases_share_one_split_export_metrics_and_resume_without_refit(tmp_path, monkeypatch):
+def test_actual_fourteen_cases_share_one_split_export_metrics_and_resume_without_refit(tmp_path, monkeypatch):
     pytest.importorskip("sktime")
     source, out = tmp_path / "data", tmp_path / "benchmark"
     release(source)
     before = {str(p.relative_to(source)): _digest(p) for p in source.rglob("*") if p.is_file()}
     result = bm.run_benchmarks(source, out, n_estimators=3)
-    assert result["case_count"] == 20
+    assert result["case_count"] == 14
     scores = pd.read_csv(out / "univariate_test_metrics.csv")
-    assert len(scores) == 20
-    assert scores.groupby("model").feature.nunique().to_dict() == {m: 10 for m in bm.MODELS}
+    assert len(scores) == 14
+    assert scores.groupby("model").feature.nunique().to_dict() == {m: 7 for m in bm.MODELS}
     assert scores.n.nunique() == 1 and scores.n.iloc[0] == 18
     assert scores.SEP.eq(9).all() and scores.NSEP.eq(9).all()
     assert scores.ROC_AUC.ge(.95).all()
@@ -169,11 +167,11 @@ def test_actual_twenty_cases_share_one_split_export_metrics_and_resume_without_r
 def test_changed_case_input_invalidates_predictions_and_requires_fit(tmp_path, monkeypatch):
     pytest.importorskip("sktime")
     source, out = tmp_path / "data", tmp_path / "benchmark"
-    release(source, features=("F",))
-    bm.run_benchmarks(source, out, n_estimators=2, features=("F",))
-    path = source / "1998_2025_MEMSEP_dataset_with_F_filled.csv"
+    release(source, features=("Xs",))
+    bm.run_benchmarks(source, out, n_estimators=2, features=("Xs",))
+    path = source / "1998_2025_MEMSEP_dataset_with_Xs_filled.csv"
     frame = pd.read_csv(path)
-    frame.loc[0, "F_144"] += .5
+    frame.loc[0, "Xs_144"] += .5
     frame.to_csv(path, index=False)
     manifest_path = source / "dataset_manifest.json"
     manifest = json.loads(manifest_path.read_text())
@@ -183,24 +181,24 @@ def test_changed_case_input_invalidates_predictions_and_requires_fit(tmp_path, m
         raise RuntimeError("refit required after source change")
     monkeypatch.setattr(bm, "_estimators", lambda *args: {m: must_refit for m in bm.MODELS})
     with pytest.raises(RuntimeError, match="refit required"):
-        bm.run_benchmarks(source, out, n_estimators=2, features=("F",))
+        bm.run_benchmarks(source, out, n_estimators=2, features=("Xs",))
 
 
 def test_input_hash_and_cross_feature_labels_are_checked_before_model_fitting(tmp_path):
     source = tmp_path / "data"
-    release(source, features=("F", "P4"))
+    release(source, features=("Xs", "P4"))
     path = source / "1998_2025_MEMSEP_dataset_with_P4_filled.csv"
     frame = pd.read_csv(path)
     frame.loc[0, "event_type"] = 1
     frame.to_csv(path, index=False)
     with pytest.raises(ValueError, match="checksum"):
-        bm._load_inputs(source, ("F", "P4"))
+        bm._load_inputs(source, ("Xs", "P4"))
     mpath = source / "dataset_manifest.json"
     manifest = json.loads(mpath.read_text())
     manifest["feature_files"][1]["sha256"] = _digest(path)
     mpath.write_text(json.dumps(manifest))
     with pytest.raises(AssertionError):
-        bm._load_inputs(source, ("F", "P4"))
+        bm._load_inputs(source, ("Xs", "P4"))
 
 
 def test_calibration_observation_day_embargo_covers_input_and_label_intervals():
@@ -248,7 +246,7 @@ def test_calibration_bank_dates_union_all_artifacts_and_require_traceability(tmp
 
 def test_embargo_eliminating_one_class_stops_before_any_model_fit(tmp_path, monkeypatch):
     source, out = tmp_path / "data", tmp_path / "results"
-    release(source, features=("F",))
+    release(source, features=("Xs",))
     dates = [str(value.date()) for value in pd.date_range("2023-01-03", periods=9, freq="4D")]
     bank = source / "calibration_bank.json"
     bank.write_text(json.dumps({"artifacts": [{"provenance": {"calibration_dates": dates}}]}))
@@ -260,7 +258,7 @@ def test_embargo_eliminating_one_class_stops_before_any_model_fit(tmp_path, monk
         raise AssertionError("A single-class embargoed partition must not reach fitting")
     monkeypatch.setattr(bm, "_estimators", lambda *args: {model: forbidden_fit for model in bm.MODELS})
     with pytest.raises(ValueError, match="test requires both SEP and NSEP"):
-        bm.run_benchmarks(source, out, features=("F",))
+        bm.run_benchmarks(source, out, features=("Xs",))
     saved = pd.read_csv(out / "splits.csv")
     assert saved[saved.split.eq("test")].event_type.eq(0).all()
     assert (out / "calibration_embargo.csv").is_file()
@@ -271,8 +269,8 @@ def test_embargo_eliminating_one_class_stops_before_any_model_fit(tmp_path, monk
 
 def test_direct_benchmark_rejects_overlapping_cross_class_predictor_windows(tmp_path, monkeypatch):
     source, out = tmp_path / "data", tmp_path / "benchmark"
-    release(source, features=("F",))
-    path = next(source.glob("*_with_F_filled.csv"))
+    release(source, features=("Xs",))
+    path = next(source.glob("*_with_Xs_filled.csv"))
     data = pd.read_csv(path)
     data.loc[0, "FlrOnset"] = "2013-01-02T23:00:00Z"
     data.to_csv(path, index=False)
@@ -282,5 +280,11 @@ def test_direct_benchmark_rejects_overlapping_cross_class_predictor_windows(tmp_
     manifest_path.write_text(json.dumps(manifest))
     monkeypatch.setattr(bm, "_estimators", lambda *args: pytest.fail("Overlapping input must not reach fitting"))
     with pytest.raises(ValueError, match="NSEP predictor windows overlap"):
-        bm.run_benchmarks(source, out, features=("F",))
+        bm.run_benchmarks(source, out, features=("Xs",))
     assert not out.exists()
+
+
+def test_goes_defaults_reject_removed_omni_inputs(tmp_path):
+    assert tuple(bm.FEATURES) == ("Xs", "Xl", "P3", "P4", "P5", "P6", "P7")
+    with pytest.raises(ValueError, match="GOES features"):
+        bm._load_inputs(tmp_path, ("F",))

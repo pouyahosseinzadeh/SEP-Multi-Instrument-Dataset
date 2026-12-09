@@ -18,7 +18,7 @@ from .historical_masks import load_mask_bundle, apply_historical_masks, DEFAULT_
 from .proton_calibration import KEY_FIELDS, load_calibration_bank, apply_calibration_bank
 
 DEFAULT_BANK = Path(__file__).resolve().parents[1] / "calibration" / "proton_calibration_bank.json"
-VERSION = "raw-masks-spectral-response-v3"
+VERSION = "goes-seven-raw-masks-spectral-response-v1"
 BAD_CALIBRATION = {"unsupported_source", "unsupported_energy_grid", "outside_validated_spectral_range"}
 
 
@@ -29,7 +29,7 @@ def source_key(row):
 class RepairAdapter:
     def __init__(self, root, original_manifest, calibration_bank=None, historical_masks=None, cache_dir=None):
         self.root, self.manifest = Path(root), original_manifest
-        self.fresh = self.manifest.get("workflow") == NATIVE_WORKFLOW
+        self.fresh = self.manifest.get("workflow") in (NATIVE_WORKFLOW, "enhanced_ten_feature_native_acquisition")
         self.bank_path = Path(calibration_bank or DEFAULT_BANK)
         self.mask_path = Path(historical_masks or DEFAULT_BUNDLE)
         self.bank = load_calibration_bank(self.bank_path)
@@ -109,7 +109,7 @@ class RepairAdapter:
             flux = native.filter(regex=r"^native_flux_\d+$").to_numpy(dtype=float)
             present = native.source_product.astype(str).str.startswith("NOAA_SGPS_") & (np.isfinite(flux) & (flux >= 0)).any(axis=1)
             mapped = pd.DataFrame(index=native.index)
-            for feature in ("P4", "P5", "P6"):
+            for feature in ("P3", "P4", "P5", "P6", "P7"):
                 mapped[feature] = np.nan
                 mapped[feature+"_calibration_status"] = "missing_or_invalid_native_spectrum"
             mapped["calibration_id"] = ""
@@ -144,10 +144,8 @@ class RepairAdapter:
         columns = feature_columns(feature)
         values = frame[columns].to_numpy(dtype=float)
         values[values == -99999.0] = -9999.0
-        # Physical fluxes/magnitudes/densities/speeds/temperatures cannot be
-        # negative; signed Vx and valid zero measurements are preserved.
-        if feature != "Vx":
-            values[values < 0] = -9999.0
+        # Negative fluxes are unavailable; measured zeros remain valid.
+        values[values < 0] = -9999.0
         whole_median = q.point_status.eq("M"*288).to_numpy()
         masks = np.frombuffer(q.point_status.str.cat().encode("ascii"), dtype="S1").reshape(len(q), 288).copy()
         prior_fill = np.isin(masks, [b"I", b"E", b"M"])
@@ -160,7 +158,7 @@ class RepairAdapter:
         q["mixed_proton_transition_window"] = False
         q["calibration_out_of_domain_points"] = 0
         onsets = pd.to_datetime(frame.FlrOnset, utc=True, format="mixed")
-        eligible = np.flatnonzero(onsets.gt(LEGACY_END).to_numpy()) if feature in ("P4", "P5", "P6") else []
+        eligible = np.flatnonzero(onsets.gt(LEGACY_END).to_numpy()) if feature in ("P3", "P4", "P5", "P6", "P7") else []
         for number, row in enumerate(eligible):
             onset = onsets.iloc[row]
             if number % 500 == 0:

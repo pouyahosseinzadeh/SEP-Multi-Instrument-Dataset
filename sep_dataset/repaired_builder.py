@@ -20,11 +20,11 @@ from .compatible_builder import _atomic_csv, _atomic_json, file_sha256
 from .enhanced_builder import NATIVE_WORKFLOW, feature_columns
 from .flare_integrity import IDENTITY_VERSION, audit_flare_identities, assert_flare_label_integrity
 from .temporal_overlap import OVERLAP_POLICY, audit_temporal_overlap, assert_no_temporal_overlap
+from .compatible_baseline import FEATURES, OMITTED_METADATA
 
 
-WORKFLOW = "repaired_ten_feature_release_v2"
-FEATURES = tuple(cb.TEN_FEATURES)
-VERSION = "raw-provenance-and-validated-protons-v3"
+WORKFLOW = "repaired_goes_feature_release_v1"
+VERSION = "goes-seven-raw-provenance-and-validated-protons-v1"
 # Preserve reasonable support for interpolated windows in a fresh release.
 # At least 18 of 24 hours must have anchors, and any one gap is at most 2 h.
 MAX_MISSING_BINS = 72
@@ -90,10 +90,10 @@ def _report_payload(adapter, name):
     return value
 
 
-def repair_dataset(dataset_dir="data/processed/enhanced_1998_2025", *,
-                   outdir="data/processed/repaired_ten_1998_2025", calibration_bank=None,
+def repair_dataset(dataset_dir="data/goes_1998_2025/native", *,
+                   outdir="data/processed/goes_1998_2025", calibration_bank=None,
                    historical_masks=None, source_adapter=None):
-    """Write the aligned ten-feature derivative after all source/identity gates."""
+    """Write seven aligned GOES files after source and sample-quality gates."""
     root, output = Path(dataset_dir), Path(outdir)
     if root.resolve() == output.resolve():
         raise ValueError("Repair output must be separate from the unfiltered enhanced archive")
@@ -101,17 +101,18 @@ def repair_dataset(dataset_dir="data/processed/enhanced_1998_2025", *,
     if not manifest_path.is_file():
         raise FileNotFoundError(f"Missing acquisition manifest {manifest_path}. Complete collection before running repair.")
     original = json.loads(manifest_path.read_text())
-    fresh = original.get("workflow") == NATIVE_WORKFLOW
+    fresh = original.get("workflow") in (NATIVE_WORKFLOW, "enhanced_ten_feature_native_acquisition")
     if not fresh and original.get("workflow") != "enhanced_twelve_feature_research_release":
         raise ValueError("Repair requires the unfiltered native acquisition or enhanced archive.")
     source_entries = original.get("feature_files", [])
     by_feature = {entry.get("feature"): entry for entry in source_entries}
     if len(by_feature) != len(source_entries) or any(f not in by_feature for f in FEATURES):
-        raise ValueError("Enhanced manifest lacks the unique original ten features")
+        raise ValueError("Source manifest lacks one or more of Xs, Xl, P3, P4, P5, P6, P7. Run collect to acquire the new channels.")
     entries = [by_feature[f] for f in FEATURES]
     columns, rows = original.get("metadata_columns", []), original.get("total_rows_per_feature")
-    if len(columns) != 52 or not {"FlrOnset", "event_type"}.issubset(columns) or type(rows) is not int or rows <= 0:
-        raise ValueError("Repair requires 52 original metadata columns and a positive source row count")
+    if len(set(columns)) != len(columns) or not {"FlrOnset", "event_type"}.issubset(columns) or type(rows) is not int or rows <= 0:
+        raise ValueError("Repair requires declared sample metadata and a positive source row count")
+    export_columns = [column for column in columns if column not in OMITTED_METADATA]
     cb._check_output_features(output, entries)
     old_manifest = output / "dataset_manifest.json"
     if old_manifest.exists() and json.loads(old_manifest.read_text()).get("workflow") != WORKFLOW:
@@ -166,7 +167,7 @@ def repair_dataset(dataset_dir="data/processed/enhanced_1998_2025", *,
               "source_adapter": json.loads(json.dumps(source_adapter.config, sort_keys=True)),
               "adapted_source_fingerprints": adapted_hashes,
               "identity_policy": IDENTITY_VERSION, "temporal_overlap_policy": OVERLAP_POLICY,
-              "cohort_policy": "Original ten only; apply source availability, gap limits, physical-flare identity and NSEP/SEP temporal separation globally",
+              "cohort_policy": "GOES predictors only; apply source availability, gap limits, physical-flare identity and NSEP/SEP temporal separation globally",
               "fill_policy": "Linear within-row interpolation; nearest valid edges; no cross-row or label-based filling"}
     if fresh:
         config["gap_limits"] = FRESH_GAP_LIMITS
@@ -227,7 +228,7 @@ def repair_dataset(dataset_dir="data/processed/enhanced_1998_2025", *,
         historical_report = _report_payload(source_adapter, "historical_mask_report")
         _atomic_json(output / "proton_calibration_report.json", report)
         _atomic_json(output / "historical_mask_report.json", historical_report)
-        metadata_missing = metadata.loc[keep, columns].isna().sum()
+        metadata_missing = metadata.loc[keep, export_columns].isna().sum()
         _atomic_csv(output / "metadata_availability.csv", metadata_missing.rename_axis("column").reset_index(name="missing_values"))
         audit_names = ["exclusions.csv", "row_mapping.csv", "cohort_counts.csv", "flare_identity_audit.csv", "flare_identity_summary.json", "temporal_overlap_audit.csv", "proton_calibration_report.json", "historical_mask_report.json", "metadata_availability.csv"]
         if hasattr(source_adapter, "write_audits"):
@@ -248,7 +249,7 @@ def repair_dataset(dataset_dir="data/processed/enhanced_1998_2025", *,
         print("[REPAIR STORAGE] estimated additional {:.2f} GiB; available {:.2f} GiB".format(needed/1024**3, free/1024**3), flush=True)
         if free < needed:
             raise RuntimeError("Insufficient free storage for repaired outputs: need approximately {:.2f} additional GiB; {:.2f} GiB available. Free space or select --outdir on another disk.".format(needed/1024**3, free/1024**3))
-        kept_metadata, results, summaries, cleaning_rows = metadata.loc[keep].reset_index(drop=True), [], [], []
+        kept_metadata, results, summaries, cleaning_rows = metadata.loc[keep, export_columns].reset_index(drop=True), [], [], []
         for entry in entries:
             feature = entry["feature"]
             target, qtarget = output / entry["filename"], output / "quality" / (feature + "_quality.csv")
@@ -277,10 +278,13 @@ def repair_dataset(dataset_dir="data/processed/enhanced_1998_2025", *,
                 result = pd.concat([kept_metadata, pd.DataFrame(data, columns=feature_columns(feature))], axis=1)
                 _atomic_csv(target, result)
                 _atomic_csv(qtarget, q)
-                record = {"feature": feature, "filename": entry["filename"], "rows": retained, "columns": 340,
+                record = {"feature": feature, "filename": entry["filename"], "rows": retained, "columns": len(export_columns) + 288,
                           "source_metadata": entry.get("source_metadata", {}), "source_file_sha256": input_hashes[feature],
                           "source_quality_sha256": quality_hashes[feature], "input_valid_values_sha256": anchor_hash,
                           "processing": "Raw-availability restoration and validated source adaptation, followed by row-wise interpolation and common identity/availability exclusion"}
+                record["source_records"] = entry.get("source_records", [])
+                if "historical_collection" in entry:
+                    record["historical_collection"] = entry["historical_collection"]
                 saved = {"config": config, "record": record, "sha256": {p.name: file_sha256(p) for p in (target, qtarget)}}
                 _atomic_json(checkpoint, saved)
                 del frame, raw, source_fill, anchor, data, result
@@ -319,7 +323,7 @@ def repair_dataset(dataset_dir="data/processed/enhanced_1998_2025", *,
             cleaning_report["gap_limits"] = config["gap_limits"]
             cleaning_report["excessive_gap_rows"] = {f: int((high_gap_by_feature[f] | long_gap_by_feature[f]).sum()) for f in FEATURES}
         _atomic_json(output / "cleaning_report.json", cleaning_report)
-        text = ["Repaired ten-feature analysis release", "Source samples: {}; retained: {}; excluded: {}.".format(rows, retained, rows-retained),
+        text = ["GOES seven-feature analysis release", "Source samples: {}; retained: {}; excluded: {}.".format(rows, retained, rows-retained),
                 "Retained SEP: {}; NSEP: {}.".format(cleaning_report["class_counts_after"]["SEP"], cleaning_report["class_counts_after"]["NSEP"]),
                 "Every saved feature row has 288 finite values. Partial gaps are interpolated within the same row; entirely unavailable rows and identity conflicts are excluded globally.",
                 "Historical raw missingness is restored before selection. Modern proton values require a passed source-specific calibration; unsupported source rows are excluded.",
@@ -333,7 +337,7 @@ def repair_dataset(dataset_dir="data/processed/enhanced_1998_2025", *,
         manifest = {"workflow": WORKFLOW, "status": "pending_validation", "created_utc": datetime.now(timezone.utc).isoformat(),
                     "config": config, "source_dataset_dir": str(root.resolve()), "source_manifest_sha256": file_sha256(manifest_path),
                     "source_total_rows": rows, "excluded_rows": rows-retained, "total_rows_per_feature": retained,
-                    "metadata_columns": columns, "feature_files": results, "quality_summary": summaries,
+                    "metadata_columns": export_columns, "feature_files": results, "quality_summary": summaries,
                     "audit_files_sha256": {name: file_sha256(output / name) for name in sorted(set(audit_names))},
                     "class_counts_before": cleaning_report["class_counts_before"], "class_counts_after": cleaning_report["class_counts_after"],
                     "cleaning_policy": config["fill_policy"], "identity_summary": identity["summary"],
@@ -345,7 +349,7 @@ def repair_dataset(dataset_dir="data/processed/enhanced_1998_2025", *,
         manifest["status"] = "complete_repaired_gap_free_derivative"
         _atomic_json(output / "dataset_manifest.json", manifest)
         _atomic_json(state_path, {"state": "complete", "completed_features": list(FEATURES), "config": config})
-        print("[DONE] Ten repaired files: {} aligned samples each".format(retained), flush=True)
+        print("[DONE] Seven GOES files: {} aligned samples each".format(retained), flush=True)
         return manifest
     except BaseException as error:
         try:
@@ -414,7 +418,7 @@ def validate_repaired_audits(root, manifest, mapping, exclusions, metadata):
             counts = pd.to_numeric(q.loc[historical.to_numpy(), "historical_raw_missing_points"], errors="coerce")
             if counts.isna().any() or not counts.between(0, 287).all():
                 raise ValueError("Wholly missing historical rows or unknown raw availability remain: " + feature)
-        if feature in ("P4", "P5", "P6"):
+        if feature in ("P3", "P4", "P5", "P6", "P7"):
             for field in ("source_calibration_keys", "calibration_ids"):
                 if field not in q:
                     raise ValueError("Missing proton calibration provenance: " + field)
@@ -468,5 +472,5 @@ def validate_repaired_dataset(dataset_dir):
     root = Path(dataset_dir)
     manifest = json.loads((root / "dataset_manifest.json").read_text())
     if manifest.get("workflow") != WORKFLOW:
-        raise ValueError("Not a repaired ten-feature release")
+        raise ValueError("Not a repaired GOES release")
     return cb.validate_cleaned_dataset(root)

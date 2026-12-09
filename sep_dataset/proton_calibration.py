@@ -22,13 +22,15 @@ import numpy as np
 import pandas as pd
 
 
-SCHEMA = "sep-proton-response-calibration-v1"
-BANK_SCHEMA = "sep-proton-calibration-bank-v1"
-FEATURES = ("P4", "P5", "P6")
+SCHEMA = "sep-proton-response-calibration-v2"
+BANK_SCHEMA = "sep-proton-calibration-bank-v2"
+FEATURES = ("P3", "P4", "P5", "P6", "P7")
 KEY_FIELDS = ("source_satellite", "source_product", "source_detector", "energy_coordinate_basis")
 UNITS = "protons/(cm^2 s sr MeV)"
 REFERENCE_QUANTITY = "GOES-15 EPEAD W-labelled UNCOR differential channel-equivalent estimate"
-MIN_RESPONSE_ENERGY_MEV = {"P4": 15.0, "P5": 40.0, "P6": 80.0}
+# P3 includes the SGPS 6.5–12 MeV bin: its calibrated center can be
+# below 8.7 MeV even though its measured band overlaps legacy P3.
+MIN_RESPONSE_ENERGY_MEV = {"P3": 6.5, "P4": 15.0, "P5": 40.0, "P6": 80.0, "P7": 110.0}
 L2_BASES = ("geometric_mean_of_native_L2_band_bounds_effective_field_unused",
             "native_L2_DiffProtonEffectiveEnergy")
 DEFAULT_GATES = {
@@ -323,7 +325,7 @@ def fit_calibration(native_frame, targets, train_mask, validation_mask, *, sourc
                           "numeric_energy_grid_required": True, "allow_extrapolation": False},
         "training_period": [str(native_frame.index[train].min()), str(native_frame.index[train].max())],
         "heldout_period": [str(native_frame.index[validation].min()), str(native_frame.index[validation].max())],
-        "method": "Nonnegative response from native channels at/above the legacy nominal lower band energy plus nonnegative intercept; four relative-Huber NNLS fits; no population mean matching",
+        "method": "Nonnegative response from measured spectral bands overlapping or above the legacy response; P3 includes overlapping SGPS 6.5–12 MeV bin; nonnegative intercept; four relative-Huber NNLS fits; no population mean matching",
         "provenance": evidence,
         "lineage": list(parent_artifact.get("lineage", [])) + [parent_artifact["calibration_id"]] if parent_artifact else [],
         "validation_target_note": "Held-out targets are reference-model estimates, not new legacy observations" if parent_artifact else "Held-out targets are simultaneous native legacy W-labelled UNCOR observations",
@@ -496,6 +498,26 @@ def fit_official_2017(native_netcdf, legacy_csv, *, provenance=None, gates=None)
                      "training_definition": "September 1–9, 2017, simultaneous native SGPS and GOES15 W_UNCOR",
                      "heldout_definition": "Event September 10–16; quiet September 20–30, 2017",
                      "calibration_dates": sorted(set(native.index.tz_convert("UTC").strftime("%Y-%m-%d")))})
-    return fit_calibration(native, target, train, quiet | event,
-                           validation_regimes={"quiet": quiet, "event": event},
-                           provenance=evidence, gates=gates)
+    evidence["P3_input_band_policy"] = (
+        "SGPS 6.5–12 MeV overlaps legacy P3. Its calibrated center near 8.015 MeV "
+        "must not be discarded by a center-only 8.7 MeV lower-edge cut."
+    )
+    artifact = fit_calibration(native, target, train, quiet | event,
+                               validation_regimes={"quiet": quiet, "event": event},
+                               provenance=evidence, gates=gates)
+    # These complete days were not part of either the training fit or the
+    # original quiet/event selection. Report them as post-event observations;
+    # do not relabel them quiet merely because flux is near background.
+    if artifact["status"] == "passed":
+        prediction = apply_calibration(native, artifact)
+        post_event = after("2017-09-17") & before("2017-09-20")
+        checks = {feature: _metrics(target[feature].to_numpy(dtype=float),
+                                    prediction[feature].to_numpy(dtype=float), post_event)
+                  for feature in FEATURES}
+        artifact["independent_post_event_validation"] = {
+            "dates": "2017-09-17 through 2017-09-19 inclusive",
+            "role": "Previously unused whole-day post-event check; not assumed quiet; not used for coefficient fitting",
+            "metrics": checks,
+        }
+        artifact = _seal(artifact)
+    return artifact

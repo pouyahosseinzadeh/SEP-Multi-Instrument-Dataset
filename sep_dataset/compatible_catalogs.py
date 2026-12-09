@@ -1,4 +1,4 @@
-"""Flare cohorts and observed SEP labels for the original ten-feature project.
+"""Flare cohorts and observed SEP labels for the GOES-only project.
 
 The baseline CSV is never relabelled here.  The extension follows MEMPSEP-III
 sections 3--4 (https://arxiv.org/pdf/2310.15390): SWPC C/M/X flares, a six-hour

@@ -1,4 +1,5 @@
 """Original missingness must survive the presence of finite filled baselines."""
+import gzip
 import hashlib
 import json
 from pathlib import Path
@@ -7,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from sep_dataset.compatible_baseline import FEATURES, window_columns
+from sep_dataset.compatible_baseline import FEATURES, FROZEN_FEATURES, NEW_HISTORICAL_FEATURES, window_columns
 from sep_dataset.historical_masks import (
     _missing, anchor_digest, apply_historical_masks, build_mask_bundle,
     load_mask_bundle,
@@ -31,13 +32,8 @@ def originals(tmp_path):
         values[0, [0, 143, 287]] = -99999
         values[1] = -99999
         values[2, 0] = 0.0
-        if feature == "Vx":
-            valid = values != -99999
-            values[valid] *= -1
         if feature in ("Xs", "Xl"):
             values[2, 5] = -19999.799999  # Averaged missing-code contamination.
-        if feature == "F":
-            values[2, 6] = float(np.float32(9999.99))
         source = pd.concat([metadata, pd.DataFrame(values, columns=window_columns(feature))], axis=1)
         path = raw_dir / feature / f"1998_2013_MEMSEP_dataset_with_{feature}.csv"
         path.parent.mkdir()
@@ -71,7 +67,7 @@ def test_bundle_is_compact_reproducible_and_contains_provenance_without_measurem
     raw_dir, _, path, manifest = originals
     assert path.stat().st_size < 20000
     assert manifest["historical_rows"] == 3
-    assert set(manifest["features"]) == set(FEATURES)
+    assert set(manifest["features"]) == set(FROZEN_FEATURES)
     assert manifest["bundle_sha256"] == digest(path)
     assert "twelve-significant" in manifest["precision"]
     again = tmp_path / "again.json.gz"
@@ -113,26 +109,26 @@ def test_originally_missing_values_are_removed_before_interpolation_and_whole_mi
 
 def test_masks_align_by_utc_onset_and_label_when_full_input_rows_are_reordered(originals):
     _, raw, path, _ = originals
-    frame, quality = filled_input(raw, "Vx")
+    frame, quality = filled_input(raw, "P4")
     order = [2, 3, 0, 1]
     frame = frame.iloc[order].reset_index(drop=True)
     quality = quality.iloc[order].reset_index(drop=True)
     quality["row_index"] = range(len(quality))
     frame.loc[2, "FlrOnset"] = "2005-01-01T20:00:00-07:00"  # Same UTC identity.
-    corrected, q, _ = apply_historical_masks(frame, quality, "Vx", load_mask_bundle(path))
-    assert corrected.loc[0, "Vx_288"] == 0
-    assert corrected.loc[0, "Vx_287"] == -2.0
+    corrected, q, _ = apply_historical_masks(frame, quality, "P4", load_mask_bundle(path))
+    assert corrected.loc[0, "P4_288"] == 0
+    assert corrected.loc[0, "P4_287"] == 2.0
     assert q.point_status.iloc[2][0] == "G"
     assert q.point_status.iloc[3] == "G" * 288
     assert q.historical_raw_missing_points.tolist() == [0, 0, 3, 288]
 
 
-@pytest.mark.parametrize("feature", ["Xs", "Xl", "F"])
-def test_unsigned_negative_contamination_and_positive_omni_fills_are_masked(feature, originals):
+@pytest.mark.parametrize("feature", ["Xs", "Xl"])
+def test_unsigned_negative_contamination_is_masked(feature, originals):
     _, raw, path, _ = originals
     frame, quality = filled_input(raw, feature)
     corrected, q, _ = apply_historical_masks(frame, quality, feature, load_mask_bundle(path))
-    col = 6 if feature == "F" else 5
+    col = 5
     assert corrected[window_columns(feature)].iloc[2, col] == -9999
     assert q.point_status.iloc[2][col] == "G"
     assert corrected[window_columns(feature)].iloc[2, 0] == 0
@@ -195,7 +191,50 @@ def test_bundle_sha_and_manifest_row_count_are_checked(originals):
         load_mask_bundle(path)
 
 
-def test_signed_velocity_and_zero_remain_valid_but_unsigned_negative_values_do_not():
+def test_zero_remains_valid_but_negative_goes_flux_values_do_not():
     x = np.array([[-400., 0., -99999., -9999., np.nan, 1e30]])
-    assert _missing(x, "Vx").tolist() == [[False, False, True, True, True, True]]
+    assert _missing(x, "P4").tolist() == [[True, False, True, True, True, True]]
     assert _missing(x, "Xs").tolist() == [[True, False, True, True, True, True]]
+
+
+def test_older_bundle_superset_is_accepted_but_returns_only_goes_masks(originals):
+    _, _, path, _ = originals
+    payload = json.loads(gzip.decompress(path.read_bytes()))
+    manifest_path = path.with_suffix(".manifest.json")
+    manifest = json.loads(manifest_path.read_text())
+    for feature in ("Vx", "flow_speed", "proton_density", "T", "F"):
+        # Removed entries are irrelevant to the new release and are not loaded.
+        payload["features"][feature] = {"retired": True}
+        manifest["features"][feature] = {"retired": True}
+    blob = gzip.compress(json.dumps(payload).encode(), mtime=0)
+    path.write_bytes(blob)
+    manifest["bundle_sha256"] = hashlib.sha256(blob).hexdigest()
+    manifest_path.write_text(json.dumps(manifest))
+    loaded = load_mask_bundle(path)
+    assert set(loaded["features"]) == set(FROZEN_FEATURES)
+    assert loaded["bundle_sha256"] == manifest["bundle_sha256"]
+    del payload["features"]["P6"]
+    blob = gzip.compress(json.dumps(payload).encode(), mtime=0)
+    path.write_bytes(blob)
+    manifest["bundle_sha256"] = hashlib.sha256(blob).hexdigest()
+    manifest_path.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="Unsupported"):
+        load_mask_bundle(path)
+
+
+@pytest.mark.parametrize("feature", NEW_HISTORICAL_FEATURES)
+def test_new_channels_use_native_historical_masks_without_fabricated_frozen_availability(feature):
+    metadata = pd.DataFrame({"FlrOnset": ["2000-01-02 00:00:00", "2025-01-02 00:00:00"], "event_type": [0, 1]})
+    values = np.full((2, 288), 2.)
+    values[0, 5] = -9999.
+    frame = pd.concat([metadata, pd.DataFrame(values, columns=window_columns(feature))], axis=1)
+    quality = pd.DataFrame({"row_index": [0, 1], "point_status": ["O"*5+"G"+"O"*282, "S"*288]})
+    result, q, report = apply_historical_masks(frame, quality, feature, {})
+    pd.testing.assert_frame_equal(result, frame)
+    assert report["native_point_masks_verified"]
+    assert report["availability_bundle_sha256"] is None
+    assert not report["observed_anchor_hash_verified"]
+    assert q.historical_raw_missing_points.tolist() == [1, 0]
+    quality.loc[0, "point_status"] = "U"*288
+    with pytest.raises(ValueError, match="native O/G"):
+        apply_historical_masks(frame, quality, feature, {})

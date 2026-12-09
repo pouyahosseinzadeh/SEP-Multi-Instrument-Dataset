@@ -87,9 +87,35 @@ def native_frame(path, satellite, level):
     return frame, details
 
 
+
+def bank_validation_summary(bank):
+    """Expose the bridge's conditional denominator and full parent coverage."""
+    rows = []
+    for artifact in bank["artifacts"]:
+        key = artifact["applicability"]["source_key"]
+        upstream = artifact.get("provenance", {}).get("upstream_reference_coverage", {})
+        bridge = artifact["reference_kind"] == "calibrated_reference_bridge"
+        for row in validation_table(artifact).to_dict("records"):
+            parent = upstream.get(row["regime"], {}) if bridge else {}
+            full_rows = parent.get("requested_rows", row["requested_rows"])
+            rows.append({
+                "source_satellite": key["source_satellite"],
+                "source_product": key["source_product"],
+                "source_detector": key["source_detector"],
+                "calibration_id": artifact["calibration_id"], **row,
+                "coverage_basis": "parent_supported_simultaneous_validation_bins" if bridge else "all_requested_reference_validation_bins",
+                "parent_requested_rows": parent.get("requested_rows"),
+                "parent_supported_rows": parent.get("reference_supported_rows"),
+                "parent_coverage": parent.get("reference_coverage"),
+                "all_planned_validation_rows": full_rows,
+                "end_to_end_validation_coverage": row["valid_pairs"] / full_rows if full_rows else 0.0,
+            })
+    return pd.DataFrame(rows)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--cache-dir', default='/tmp/sep-bridge-data')
+    parser.add_argument('--cache-dir', default='data/cache/calibration')
     parser.add_argument('--outdir', default=str(Path(__file__).parent))
     parser.add_argument('--source', action='append', choices=list(PLANS))
     parser.add_argument('--workers', type=int, default=4)
@@ -97,7 +123,7 @@ def main():
     cache, output = Path(args.cache_dir), Path(args.outdir)
     cache.mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
-    reference_path = output/'goes15_reference_response_v1.json'
+    reference_path = output/'goes15_reference_response_v2.json'
     if reference_path.exists():
         reference = load_calibration(reference_path)
     else:
@@ -105,7 +131,9 @@ def main():
         legacy = fetch(LEGACY,cache/'legacy_g15_201709.csv')
         reference = fit_official_2017(native,legacy,provenance={'sgps_url':SPECIAL_2017,'legacy_url':LEGACY})
         save_calibration(reference_path,reference)
-    validation_table(reference).to_csv(output/'goes15_reference_validation_v1.csv',index=False)
+    validation_table(reference).to_csv(output/'goes15_reference_validation_v2.csv',index=False)
+    if reference.get('independent_post_event_validation'):
+        pd.DataFrame([{'feature': feature, **metrics} for feature, metrics in reference['independent_post_event_validation']['metrics'].items()]).to_csv(output/'reference_post_event_validation_v2.csv',index=False)
     requested = args.source or list(PLANS)
     jobs = {}
     for name in requested:
@@ -143,6 +171,8 @@ def main():
         artifacts.extend(a for a in existing.get('artifacts',[]) if a.get('provenance',{}).get('bridge_plan') not in requested and a.get('reference_kind')!='observed_legacy' and reference['calibration_id'] in a.get('lineage',[]))
     else:
         artifacts = [reference]
+    if reference.get('status') != 'passed':
+        raise CalibrationError('Reference response failed independent validation; inspect its report before collecting a release')
     if reference['calibration_id'] not in {a['calibration_id'] for a in artifacts}:
         artifacts.insert(0,reference)
     coverage = [entry for entry in (existing.get('coverage',[]) if bank_path.exists() else []) if entry.get('bridge_plan') not in requested]
@@ -235,6 +265,7 @@ def main():
     part=bank_path.with_suffix('.json.part')
     part.write_text(json.dumps(bank,indent=2,allow_nan=False)+'\n')
     part.replace(bank_path)
+    bank_validation_summary(bank).to_csv(output/'seven_feature_validation_summary.csv', index=False)
     (output/'bridge_collection_report.json').write_text(json.dumps({'requested_sources':requested,
         'downloaded_files':len(files),'unavailable_sources':[{'source':str(k),'reason':v} for k,v in errors.items()],
         'coverage':coverage},indent=2,allow_nan=False)+'\n')

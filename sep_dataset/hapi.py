@@ -23,36 +23,11 @@ class HapiDatasetSpec:
 
 DEFAULT_HAPI_SPECS = [
     HapiDatasetSpec(
-        name="omni_hro2_5min",
-        server="https://cdaweb.gsfc.nasa.gov/hapi",
-        dataset="OMNI_HRO2_5MIN",
-        cadence="5min",
-        notes="Near-Earth OMNI 5-minute solar wind, IMF, indices, and GOES proton flux where available.",
-        feature_aliases={
-            "Bmag": ["F", "ABS_B", "Magnitude", "B_TOT", "Bt", "IMF Magnitude Avg"],
-            "Bx_GSE": ["BX_GSE", "Bx", "BX", "Bx GSE"],
-            "By_GSM": ["BY_GSM", "By GSM", "BY"],
-            "Bz_GSM": ["BZ_GSM", "Bz GSM", "BZ"],
-            "Vx_GSE": ["VX_GSE", "Vx", "V_X_GSE", "Vx Velocity"],
-            "FlowSpeed": ["flow_speed", "Speed", "V", "Vsw", "Flow Speed"],
-            "ProtonDensity": ["proton_density", "Np", "Density", "Proton Density"],
-            "ProtonTemp": ["T", "Temperature", "Proton Temperature"],
-            "FlowPressure": ["Pressure", "Flow Pressure"],
-            "Ey": ["E", "Ey", "Electric Field"],
-            "PlasmaBeta": ["Beta", "Plasma Beta"],
-            "AlfvenMach": ["Mach", "Alfven Mach"],
-            "SYM_H": ["SYM_H", "SYM/H", "SYM-H"],
-            "ProtonFlux_GT10": ["PR-FLX_10", "P10", "Proton Flux >10", "Proton_flux_>10_Mev"],
-            "ProtonFlux_GT30": ["PR-FLX_30", "P30", "Proton Flux >30", "Proton_flux_>30_Mev"],
-            "ProtonFlux_GT60": ["PR-FLX_60", "P60", "Proton Flux >60", "Proton_flux_>60_Mev"],
-        },
-    ),
-    HapiDatasetSpec(
         name="iswa_goes_p10_5min",
         server="https://iswa.ccmc.gsfc.nasa.gov/hapi",
         dataset="goesp_part_flux_P5M",
         cadence="5min",
-        notes="ISWA GOES integral proton flux. CDAW uses this after OMNIWeb GOES flux ends in 2020.",
+        notes="ISWA GOES integral proton flux.",
         feature_aliases={"GOES_P10": ["P10", "proton_flux_gt10", ">=10 MeV", ">10 MeV"]},
     ),
 ]

@@ -13,8 +13,8 @@
       "source_satellite": "GOES-18"
     }
   },
-  "calibration_id": "7fee8c1ff0a61f14a12333ef4b5eb23afd228a0af4023dd3490b1fd3a257b7d8",
-  "created_utc": "2026-11-12T04:09:12.089937+00:00",
+  "calibration_id": "65b3e8e5deb7e43e0eb897561a812fdb85b95a7b44954ad750b458b7303c220d",
+  "created_utc": "2026-12-08T18:38:44.929528+00:00",
   "failure_reasons": [],
   "heldout_period": [
     "2024-01-02 00:00:00+00:00",
@@ -28,10 +28,107 @@
     "Interpolation, later gap filling and future classifier scores do not establish instrument calibration"
   ],
   "lineage": [
-    "18bc5fea86988cda6d6dca8f8ef162e5802524f4803d4c6b6b7b62bf07a776a2"
+    "2b167ba31d7a5423b8b6aa4dc309f1cbaca7c7763b54323baabe242b1eb96d93"
   ],
   "method": "Nonnegative response from native channels at/above the legacy nominal lower band energy plus nonnegative intercept; four relative-Huber NNLS fits; no population mean matching",
   "models": {
+    "P3": {
+      "active_channels": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "coefficients": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.6159967698853155,
+        1.9099318074245157,
+        1.3804414267382943,
+        0.000564878058570714,
+        0.239714621285688,
+        0.04673189731509603,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "failure_reasons": [],
+      "feature_scales": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        12.376873008906843,
+        3.3785358536988497,
+        1.1369823012501004,
+        0.30318326316773897,
+        0.0987876148428768,
+        0.05561118523473853,
+        0.03802862338488924,
+        0.022803673346061263,
+        0.0017339885062028783
+      ],
+      "input_upper_bounds": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        244.6359246969223,
+        50.484441220760345,
+        5.606101360172033,
+        0.5291728302836418,
+        0.145909478305839,
+        0.09073832916328683,
+        0.062305938627105206,
+        0.0415697468270082,
+        0.0038908406168047804
+      ],
+      "intercept": 0.0305512925061409,
+      "minimum_response_energy_MeV": 6.5,
+      "passed": true,
+      "required_channels": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "training_pairs": 1003,
+      "training_relative_error_floor": 0.07128149744484559,
+      "training_requested_rows": 1004,
+      "validation": {
+        "event": {
+          "absolute_error_p95": 3.452829415379734,
+          "coverage": 0.9984447900466563,
+          "median_absolute_relative_error": 0.11623570507666808,
+          "median_relative_bias": -0.008892081958140396,
+          "observed_median": 0.4007686472977511,
+          "predicted_median": 0.3539235891157953,
+          "r2": 0.970491093841848,
+          "requested_rows": 643,
+          "valid_pairs": 642
+        },
+        "quiet": {
+          "absolute_error_p95": 0.054362672663940625,
+          "coverage": 1.0,
+          "median_absolute_relative_error": 0.11963660359082612,
+          "median_relative_bias": 0.06751211501844645,
+          "observed_median": 0.061400494307147106,
+          "predicted_median": 0.04843032744094898,
+          "r2": 0.6170123201388874,
+          "requested_rows": 574,
+          "valid_pairs": 574
+        }
+      }
+    },
     "P4": {
       "active_channels": [
         5,
@@ -75,7 +172,7 @@
         0.0,
         0.0,
         0.0,
-        56.9971427321434,
+        50.484441220760345,
         5.606101360172033,
         0.5291728302836418,
         0.145909478305839,
@@ -102,15 +199,15 @@
       "training_requested_rows": 1004,
       "validation": {
         "event": {
-          "absolute_error_p95": 2.0812835212341194,
-          "coverage": 0.9985611510791367,
-          "median_absolute_relative_error": 0.11167460251211814,
-          "median_relative_bias": -0.04294474335011039,
-          "observed_median": 0.16069374588774113,
-          "predicted_median": 0.15507738708629581,
-          "r2": 0.9542061368021979,
-          "requested_rows": 695,
-          "valid_pairs": 694
+          "absolute_error_p95": 0.2986351091051107,
+          "coverage": 0.9984447900466563,
+          "median_absolute_relative_error": 0.10522712409807544,
+          "median_relative_bias": -0.027617532833591862,
+          "observed_median": 0.13917815257236013,
+          "predicted_median": 0.13942581819728733,
+          "r2": 0.989604711506161,
+          "requested_rows": 643,
+          "valid_pairs": 642
         },
         "quiet": {
           "absolute_error_p95": 0.022633031050734886,
@@ -195,15 +292,15 @@
       "training_requested_rows": 1004,
       "validation": {
         "event": {
-          "absolute_error_p95": 0.012851701272315937,
+          "absolute_error_p95": 0.010260053523024412,
           "coverage": 1.0,
-          "median_absolute_relative_error": 0.05324895163746146,
-          "median_relative_bias": -0.006435583545952306,
-          "observed_median": 0.03028805679153962,
-          "predicted_median": 0.03060847913281235,
-          "r2": 0.9883752401698748,
-          "requested_rows": 695,
-          "valid_pairs": 695
+          "median_absolute_relative_error": 0.053441456906306195,
+          "median_relative_bias": -0.003472579397896358,
+          "observed_median": 0.028222270892180962,
+          "predicted_median": 0.028301026890238425,
+          "r2": 0.9885884728741294,
+          "requested_rows": 643,
+          "valid_pairs": 643
         },
         "quiet": {
           "absolute_error_p95": 0.0019188530951076462,
@@ -287,15 +384,15 @@
       "training_requested_rows": 1004,
       "validation": {
         "event": {
-          "absolute_error_p95": 0.0006763853238552631,
+          "absolute_error_p95": 0.0006373024526727869,
           "coverage": 1.0,
-          "median_absolute_relative_error": 0.028730187903873716,
-          "median_relative_bias": 0.006829676923772787,
-          "observed_median": 0.004973472085136579,
-          "predicted_median": 0.005036121908157148,
-          "r2": 0.974820389960776,
-          "requested_rows": 695,
-          "valid_pairs": 695
+          "median_absolute_relative_error": 0.02796730828316385,
+          "median_relative_bias": 0.006415872023795455,
+          "observed_median": 0.004819515931645581,
+          "predicted_median": 0.004880278701391609,
+          "r2": 0.9715039488829709,
+          "requested_rows": 643,
+          "valid_pairs": 643
         },
         "quiet": {
           "absolute_error_p95": 0.0002141916652340713,
@@ -305,6 +402,94 @@
           "observed_median": 0.0043334639378794695,
           "predicted_median": 0.004342615448334213,
           "r2": 0.0853907317705781,
+          "requested_rows": 574,
+          "valid_pairs": 574
+        }
+      }
+    },
+    "P7": {
+      "active_channels": [
+        10,
+        11,
+        12
+      ],
+      "coefficients": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.003449662022844313,
+        0.005596247932122146,
+        0.00036776333961904904
+      ],
+      "failure_reasons": [],
+      "feature_scales": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.03802862338488924,
+        0.022803673346061263,
+        0.0017339885062028783
+      ],
+      "input_upper_bounds": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.062305938627105206,
+        0.0415697468270082,
+        0.0038908406168047804
+      ],
+      "intercept": 0.002211186732687079,
+      "minimum_response_energy_MeV": 110.0,
+      "passed": true,
+      "required_channels": [
+        10,
+        11,
+        12
+      ],
+      "training_pairs": 1003,
+      "training_relative_error_floor": 0.0023083677328759678,
+      "training_requested_rows": 1004,
+      "validation": {
+        "event": {
+          "absolute_error_p95": 0.00028098669778522895,
+          "coverage": 1.0,
+          "median_absolute_relative_error": 0.025709469321351763,
+          "median_relative_bias": 0.0035733474081982575,
+          "observed_median": 0.002441449747040146,
+          "predicted_median": 0.002465319136069172,
+          "r2": 0.9301252968697705,
+          "requested_rows": 643,
+          "valid_pairs": 643
+        },
+        "quiet": {
+          "absolute_error_p95": 0.0001138477150134369,
+          "coverage": 1.0,
+          "median_absolute_relative_error": 0.016997576196650488,
+          "median_relative_bias": 0.003624312533323848,
+          "observed_median": 0.002331110606913144,
+          "predicted_median": 0.0023346608400107343,
+          "r2": -0.23112054401402515,
           "requested_rows": 574,
           "valid_pairs": 574
         }
@@ -505,8 +690,8 @@
     "unavailable_days": [],
     "upstream_reference_coverage": {
       "event": {
-        "reference_coverage": 0.8043981481481481,
-        "reference_supported_rows": 695,
+        "reference_coverage": 0.7442129629629629,
+        "reference_supported_rows": 643,
         "requested_rows": 864
       },
       "quiet": {
@@ -533,9 +718,9 @@
   ],
   "reference_kind": "calibrated_reference_bridge",
   "reference_quantity": "GOES-15 EPEAD W-labelled UNCOR differential channel-equivalent estimate",
-  "schema": "sep-proton-response-calibration-v1",
+  "schema": "sep-proton-response-calibration-v2",
   "status": "passed",
-  "training_fingerprint": "04fae96af784a6eba20cdc38c935714304e26d97a5cdedcd993bcef56a0416f6",
+  "training_fingerprint": "67cbea331b1efe48cf5d7847fc1428e746fc65847efb1bdaf0a92b6d4b81d822",
   "training_period": [
     "2024-01-01 00:00:00+00:00",
     "2024-10-09 11:50:00+00:00"

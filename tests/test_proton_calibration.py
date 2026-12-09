@@ -31,8 +31,8 @@ def fixture():
     frame['energy_coordinate_basis'] = 'geometric_mean_of_native_L2_band_bounds_effective_field_unused'
     target = pd.DataFrame(index=frame.index)
     for j, feature in enumerate(FEATURES):
-        channel = (6, 8, 9)[j]
-        target[feature] = (j+1)*0.01 + values[:, channel]*0.4 + values[:, 10+j]*0.2
+        channel = {"P3": 4, "P4": 6, "P5": 8, "P6": 10, "P7": 11}[feature]
+        target[feature] = (j+1)*0.01 + values[:, channel]*0.4 + values[:, 12]*0.2
     train = np.arange(n) < 400
     quiet = (np.arange(n) >= 400) & (np.arange(n) < 600)
     event = np.arange(n) >= 600
@@ -62,7 +62,7 @@ def test_independent_response_fit_preserves_zero_and_passes(tmp_path):
     path = tmp_path/'calibration.json'
     save_calibration(path, artifact)
     assert load_calibration(path) == artifact
-    assert len(validation_table(artifact)) == 6
+    assert len(validation_table(artifact)) == 2 * len(FEATURES)
 
 
 def test_wrong_satellite_or_l1b_cannot_use_l2_model():
@@ -204,7 +204,8 @@ def test_irrelevant_low_energy_gaps_do_not_erase_high_energy_measurements():
     for column in range(5):
         changed[f'native_flux_{column}'] = np.nan
     predicted = apply_calibration(changed, artifact)
-    for feature in FEATURES:
+    assert predicted.P3.isna().all()  # removed overlapping P3 input is required
+    for feature in ("P4", "P5", "P6", "P7"):
         np.testing.assert_allclose(predicted[feature], original[feature], equal_nan=True)
         assert min(np.asarray(artifact['reference_grid_MeV'])[artifact['models'][feature]['required_channels']]) >= artifact['models'][feature]['minimum_response_energy_MeV']
 
@@ -244,3 +245,47 @@ def test_packaged_calibration_bank_has_passed_gates_and_intact_lineage():
             assert model['passed']
             for regime in ('quiet','event'):
                 assert model['validation'][regime]['coverage'] >= artifact['validation_gates']['minimum_validation_coverage']
+
+
+def test_p3_keeps_the_overlapping_native_band_below_legacy_nominal_edge():
+    frame, targets, artifact = fitted()
+    assert frame.native_energy_MeV_4.iloc[0] < 8.7
+    assert 4 in artifact["models"]["P3"]["required_channels"]
+    assert artifact["models"]["P3"]["coefficients"][4] > 0
+    result = apply_calibration(frame, artifact)
+    np.testing.assert_allclose(result.P3, targets.P3, atol=1e-10, rtol=1e-9)
+
+
+def test_response_artifact_requires_all_five_proton_outputs():
+    from sep_dataset.proton_calibration import _seal
+    frame, _, artifact = fitted()
+    missing = copy.deepcopy(artifact)
+    del missing["models"]["P3"]
+    missing = _seal(missing)
+    with pytest.raises(CalibrationError, match="output definition"):
+        apply_calibration(frame, missing)
+
+
+def test_bridge_summary_exposes_parent_support_and_full_pool_denominator():
+    from calibration.build_calibration_bank import bank_validation_summary
+    _, _, artifact = fitted()
+    bridge = copy.deepcopy(artifact)
+    bridge["reference_kind"] = "calibrated_reference_bridge"
+    bridge["provenance"]["upstream_reference_coverage"] = {
+        "quiet": {"requested_rows": 400, "reference_supported_rows": 200, "reference_coverage": 0.5},
+        "event": {"requested_rows": 800, "reference_supported_rows": 200, "reference_coverage": 0.25},
+    }
+    table = bank_validation_summary({"artifacts": [artifact, bridge]})
+    direct = table[table.reference_kind.eq("observed_legacy")]
+    conditional = table[table.reference_kind.eq("calibrated_reference_bridge")]
+    assert direct.coverage_basis.eq("all_requested_reference_validation_bins").all()
+    assert direct.parent_requested_rows.isna().all()
+    assert conditional.coverage.eq(1).all()
+    quiet = conditional[conditional.regime.eq("quiet")]
+    event = conditional[conditional.regime.eq("event")]
+    assert quiet.parent_requested_rows.eq(400).all()
+    assert quiet.parent_supported_rows.eq(200).all()
+    assert quiet.end_to_end_validation_coverage.eq(0.5).all()
+    assert event.parent_requested_rows.eq(800).all()
+    assert event.parent_coverage.eq(0.25).all()
+    assert event.end_to_end_validation_coverage.eq(0.25).all()

@@ -7,12 +7,20 @@ import numpy as np
 import pandas as pd
 
 from sep_dataset.paper_figures import (
-    LOG_FEATURES, _label_association, load_feature, pairwise_correlations,
+    FEATURES, LOG_FEATURES, _label_association, load_feature, pairwise_correlations,
     run_paper_figures, transform_summaries,
 )
 
 
 class PaperFigureTests(unittest.TestCase):
+    def test_defaults_are_goes_only_and_removed_features_are_rejected(self):
+        self.assertEqual(tuple(FEATURES), ("Xs", "Xl", "P3", "P4", "P5", "P6", "P7"))
+        self.assertEqual(LOG_FEATURES, frozenset(FEATURES))
+        with self.assertRaisesRegex(ValueError, "supported paper features"):
+            run_paper_figures(Path("unused"), Path("unused"), features=("F",))
+        with self.assertRaisesRegex(ValueError, "Only GOES"):
+            load_feature(Path("unused"), Path("unused"), "proton_density")
+
     def test_pairwise_counts_use_window_rows_and_exclude_missing_pairs(self):
         frame = pd.DataFrame({"a": [1, 2, 3, 4, 5, 6], "b": [2, 4, np.nan, 8, 10, 12]})
         rows = pairwise_correlations(frame, min_pairs=5)
@@ -26,23 +34,19 @@ class PaperFigureTests(unittest.TestCase):
         self.assertTrue(rows.pearson_r.isna().all())
         self.assertTrue(rows.spearman_rho.isna().all())
 
-    def test_flux_transform_never_double_logs_r_or_signed_velocity(self):
-        raw = pd.DataFrame({"Vx": [-400, -300], "P4": [100., 0], "USFLUXL": [1e20, -1], "R_VALUE": [4., 0]})
+    def test_positive_goes_fluxes_are_logged_and_zeros_are_excluded(self):
+        raw = pd.DataFrame({"Xs": [1e-6, 0], "P4": [100., 0], "P6": [1e-2, -1]})
         result = transform_summaries(raw)
-        np.testing.assert_array_equal(result.Vx, raw.Vx)
-        np.testing.assert_array_equal(result.R_VALUE, raw.R_VALUE)
+        self.assertEqual(result.Xs.iloc[0], -6)
         self.assertEqual(result.P4.iloc[0], 2)
-        self.assertTrue(np.isnan(result.P4.iloc[1]))
-        self.assertEqual(result.USFLUXL.iloc[0], 20)
-        self.assertTrue(np.isnan(result.USFLUXL.iloc[1]))
+        self.assertEqual(result.P6.iloc[0], -2)
+        self.assertTrue(result.iloc[1].isna().all())
         pd.testing.assert_frame_equal(transform_summaries(raw, "raw"), raw)
 
     def _dataset(self, root, feature, n=12):
         metadata = pd.DataFrame({"FlrOnset": ["2013-01-01 00:00:00"]*6+["2025-01-01 00:00:00+00:00"]*6,
                                  "event_type": [0]*6+[1]*6})
         x = np.arange(n*288, dtype=float).reshape(n, 288)/1000+1
-        if feature == "Vx":
-            x *= -100
         frame = pd.concat([metadata, pd.DataFrame(x, columns=["{}_{}".format(feature, i) for i in range(288, 0, -1)])], axis=1)
         path = root/("1998_2025_MEMSEP_dataset_with_{}_filled.csv".format(feature))
         frame.to_csv(path, index=False)
@@ -51,6 +55,18 @@ class PaperFigureTests(unittest.TestCase):
         pd.DataFrame({"row_index": np.arange(n), "point_status": ["U"*288, "M"*288, "D"*288, "H"*288, "S"*288]+["O"*288]*(n-5),
                       "source_era": ["historical_unknown"]*6+["modern"]*6}).to_csv(q/(feature+"_quality.csv"), index=False)
         return path, q/(feature+"_quality.csv")
+
+    def test_new_proton_channels_use_the_same_quality_and_window_rules(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for feature in ("P3", "P7"):
+                path, quality = self._dataset(root, feature)
+                metadata, filled, native, summary, counts = load_feature(path, quality, feature)
+                self.assertEqual(filled.shape, (12, 288))
+                self.assertEqual(metadata.columns.tolist(), ["FlrOnset", "event_type"])
+                self.assertTrue(np.isnan(native[:5]).all())
+                self.assertTrue(np.isfinite(native[5:]).all())
+                self.assertEqual(summary.points_D.iloc[2], 288)
 
     def test_native_policy_excludes_median_structural_unknown_derived_and_held(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -112,10 +128,10 @@ class PaperFigureTests(unittest.TestCase):
     def test_complete_diagnostics_export_methods_counts_and_all_figures(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for feature in ("Vx", "P4", "Xs"):
+            for feature in FEATURES:
                 self._dataset(root, feature)
             out = root/"figures"
-            result = run_paper_figures(root, out, features=("Vx", "P4", "Xs"))
+            result = run_paper_figures(root, out)
             self.assertEqual(len(result["figure_files"]), 26)
             self.assertTrue(all(Path(path).is_file() for path in result["figure_files"]))
             manifest = json.loads(Path(result["manifest"]).read_text())
@@ -127,8 +143,8 @@ class PaperFigureTests(unittest.TestCase):
             coverage = pd.read_csv(out/"feature_year_coverage.csv")
             self.assertTrue(coverage.unknown_historical_points.gt(0).any())
             yearly = pd.read_csv(out/"proton_flux_by_year.csv")
-            self.assertEqual(set(yearly.feature), {"P4"})
-            self.assertEqual(yearly.valid_window_means.sum(), 11)
+            self.assertEqual(set(yearly.feature), {"P3", "P4", "P5", "P6", "P7"})
+            self.assertEqual(yearly.valid_window_means.sum(), 55)
             self.assertTrue((out/"proton_flux_by_year.pdf").is_file())
             self.assertTrue((out/"proton_flux_by_year.png").is_file())
             source = pd.read_csv(root/"1998_2025_MEMSEP_dataset_with_P4_filled.csv")

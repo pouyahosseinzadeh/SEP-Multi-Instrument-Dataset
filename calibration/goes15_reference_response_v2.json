@@ -1,0 +1,676 @@
+{
+  "applicability": {
+    "allow_extrapolation": false,
+    "allowed_energy_bases": [
+      "geometric_mean_of_native_L2_band_bounds_effective_field_unused",
+      "native_L2_DiffProtonEffectiveEnergy"
+    ],
+    "energy_grid_rtol": 0.005,
+    "numeric_energy_grid_required": true,
+    "source_key": {
+      "energy_coordinate_basis": "geometric_mean_of_native_L2_band_bounds_effective_field_unused",
+      "source_detector": "SGPS-X physical west",
+      "source_product": "NOAA_SGPS_L2_AVG5M",
+      "source_satellite": "GOES-16"
+    }
+  },
+  "calibration_id": "2b167ba31d7a5423b8b6aa4dc309f1cbaca7c7763b54323baabe242b1eb96d93",
+  "created_utc": "2026-12-08T18:37:10.253326+00:00",
+  "failure_reasons": [],
+  "heldout_period": [
+    "2017-09-10 00:00:00+00:00",
+    "2017-09-30 23:55:00+00:00"
+  ],
+  "independent_post_event_validation": {
+    "dates": "2017-09-17 through2017-09-19 inclusive",
+    "metrics": {
+      "P3": {
+        "absolute_error_p95": 0.06596757881977844,
+        "coverage": 0.9988425925925926,
+        "median_absolute_relative_error": 0.2921913466437973,
+        "median_relative_bias": -0.09927216734584032,
+        "observed_median": 0.075047,
+        "predicted_median": 0.0683768414442347,
+        "r2": -0.16615214307690662,
+        "requested_rows": 864,
+        "valid_pairs": 863
+      },
+      "P4": {
+        "absolute_error_p95": 0.012226344263126533,
+        "coverage": 1.0,
+        "median_absolute_relative_error": 0.14429351551828706,
+        "median_relative_bias": 0.016468635438981027,
+        "observed_median": 0.029568,
+        "predicted_median": 0.02987277391190717,
+        "r2": -0.4029512588363573,
+        "requested_rows": 864,
+        "valid_pairs": 864
+      },
+      "P5": {
+        "absolute_error_p95": 0.004363295878809285,
+        "coverage": 1.0,
+        "median_absolute_relative_error": 0.08808677202648707,
+        "median_relative_bias": 0.009410700928831006,
+        "observed_median": 0.017112,
+        "predicted_median": 0.017207914184651257,
+        "r2": -0.13949960556951524,
+        "requested_rows": 864,
+        "valid_pairs": 864
+      },
+      "P6": {
+        "absolute_error_p95": 0.0009372973421967856,
+        "coverage": 1.0,
+        "median_absolute_relative_error": 0.06643069429368831,
+        "median_relative_bias": -0.014591974326026047,
+        "observed_median": 0.0047764,
+        "predicted_median": 0.004737604552352942,
+        "r2": -0.10187262471990222,
+        "requested_rows": 864,
+        "valid_pairs": 864
+      },
+      "P7": {
+        "absolute_error_p95": 0.00041554423850822137,
+        "coverage": 1.0,
+        "median_absolute_relative_error": 0.05237297664506185,
+        "median_relative_bias": -0.01472308825517804,
+        "observed_median": 0.00265495,
+        "predicted_median": 0.0026115333655812468,
+        "r2": -0.17945056893024458,
+        "requested_rows": 864,
+        "valid_pairs": 864
+      }
+    },
+    "role": "Previouslyunused whole days; separate post-event check, not assumed quiet and not used to select coefficients or physical response inputs"
+  },
+  "limitations": [
+    "Estimated legacy-instrument-equivalent values, not native EPEAD measurements",
+    "Validation is limited to the stated simultaneous products, source key, energy grid and tested spectral envelope",
+    "Quiet background matching does not establish calibrated physical interplanetary proton flux",
+    "A source bridge inherits reference-model errors; held-out agreement is not independent legacy validation",
+    "Interpolation, later gap filling and future classifier scores do not establish instrument calibration"
+  ],
+  "lineage": [],
+  "method": "Nonnegative response from measured native spectral bands overlapping or above the legacy response; P3 includes SGPS6.5\u201312MeV overlapping bin; nonnegative intercept and four relative-Huber NNLS fits; no population mean matching",
+  "models": {
+    "P3": {
+      "active_channels": [
+        4,
+        5,
+        6,
+        8,
+        9,
+        11
+      ],
+      "coefficients": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        6.191291089302465,
+        6.1037042111790285,
+        0.439042407510252,
+        0.0,
+        0.0037011004914791197,
+        0.002527899463092938,
+        0.0,
+        0.001075853339026949,
+        0.0
+      ],
+      "failure_reasons": [],
+      "feature_scales": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        96.90864384174347,
+        6.662152707576752,
+        0.29882154194638133,
+        0.020560590201057494,
+        0.0022522522158396896,
+        0.001468638402002398,
+        0.0011387163567633252,
+        0.0004922133030049736,
+        0.00034858925346270553
+      ],
+      "input_upper_bounds": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        457.31016993522644,
+        48.87264594435692,
+        16.594592481851578,
+        4.935590550303459,
+        1.7485774587839842,
+        1.090683857910335,
+        0.6056936108507216,
+        0.11129512131446972,
+        0.011793634257628582
+      ],
+      "intercept": 0.026943941568347656,
+      "minimum_response_energy_MeV": 6.5,
+      "passed": true,
+      "required_channels": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "training_pairs": 2586,
+      "training_relative_error_floor": 0.037523,
+      "training_requested_rows": 2592,
+      "validation": {
+        "event": {
+          "absolute_error_p95": 13.185753771625016,
+          "coverage": 0.9990079365079365,
+          "median_absolute_relative_error": 0.16273950966263734,
+          "median_relative_bias": -0.12046935485511828,
+          "observed_median": 3.621,
+          "predicted_median": 3.5440977992618024,
+          "r2": 0.9568692336233571,
+          "requested_rows": 2016,
+          "valid_pairs": 2014
+        },
+        "quiet": {
+          "absolute_error_p95": 0.04872698268093197,
+          "coverage": 0.9870580808080808,
+          "median_absolute_relative_error": 0.3264577775608205,
+          "median_relative_bias": -0.06161371452884479,
+          "observed_median": 0.056285,
+          "predicted_median": 0.0478415302838796,
+          "r2": -0.04903445357436831,
+          "requested_rows": 3168,
+          "valid_pairs": 3127
+        }
+      }
+    },
+    "P4": {
+      "active_channels": [
+        5,
+        6,
+        10
+      ],
+      "coefficients": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.3959955264890513,
+        0.6385352352422907,
+        0.0,
+        0.0,
+        0.0,
+        0.0004056098782492111,
+        0.0,
+        0.0
+      ],
+      "failure_reasons": [],
+      "feature_scales": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        6.651858799159527,
+        0.29882154194638133,
+        0.020560590201057494,
+        0.0022522522158396896,
+        0.001468638402002398,
+        0.0011387163567633252,
+        0.0004922133030049736,
+        0.00034858925346270553
+      ],
+      "input_upper_bounds": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        48.87264594435692,
+        16.594592481851578,
+        4.935590550303459,
+        1.7485774587839842,
+        1.090683857910335,
+        0.6056936108507216,
+        0.11129512131446972,
+        0.011793634257628582
+      ],
+      "intercept": 0.013511163194701371,
+      "minimum_response_energy_MeV": 15.0,
+      "passed": true,
+      "required_channels": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "training_pairs": 2591,
+      "training_relative_error_floor": 0.01577,
+      "training_requested_rows": 2592,
+      "validation": {
+        "event": {
+          "absolute_error_p95": 4.322817034791453,
+          "coverage": 0.9990079365079365,
+          "median_absolute_relative_error": 0.07574655800337232,
+          "median_relative_bias": 0.039052352910216026,
+          "observed_median": 1.48365,
+          "predicted_median": 1.4837903384572262,
+          "r2": 0.9724710378114229,
+          "requested_rows": 2016,
+          "valid_pairs": 2014
+        },
+        "quiet": {
+          "absolute_error_p95": 0.008987823020979889,
+          "coverage": 0.9952651515151515,
+          "median_absolute_relative_error": 0.15942770079287227,
+          "median_relative_bias": 0.020622499931868488,
+          "observed_median": 0.019055,
+          "predicted_median": 0.019068377827662946,
+          "r2": 0.0003205580781150408,
+          "requested_rows": 3168,
+          "valid_pairs": 3153
+        }
+      }
+    },
+    "P5": {
+      "active_channels": [
+        7,
+        9,
+        10,
+        11,
+        12
+      ],
+      "coefficients": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.02752906105620548,
+        0.0,
+        0.00023476563967063613,
+        0.0003342491447658963,
+        0.0011560706595961274,
+        0.0009517642202337926
+      ],
+      "failure_reasons": [],
+      "feature_scales": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.020560590201057494,
+        0.0022522522158396896,
+        0.001468638402002398,
+        0.0011387163567633252,
+        0.0004922133030049736,
+        0.00034858925346270553
+      ],
+      "input_upper_bounds": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        4.935590550303459,
+        1.7485774587839842,
+        1.090683857910335,
+        0.6056936108507216,
+        0.11129512131446972,
+        0.011793634257628582
+      ],
+      "intercept": 0.012943284474286084,
+      "minimum_response_energy_MeV": 40.0,
+      "passed": true,
+      "required_channels": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "training_pairs": 2591,
+      "training_relative_error_floor": 0.013965,
+      "training_requested_rows": 2592,
+      "validation": {
+        "event": {
+          "absolute_error_p95": 0.4123457904757117,
+          "coverage": 0.9990079365079365,
+          "median_absolute_relative_error": 0.053671872330511405,
+          "median_relative_bias": 0.01652455726450075,
+          "observed_median": 0.1101,
+          "predicted_median": 0.10953547006375125,
+          "r2": 0.9854788222998162,
+          "requested_rows": 2016,
+          "valid_pairs": 2014
+        },
+        "quiet": {
+          "absolute_error_p95": 0.003936206359188433,
+          "coverage": 0.9952651515151515,
+          "median_absolute_relative_error": 0.087482192047045,
+          "median_relative_bias": 0.023907284352086,
+          "observed_median": 0.015342,
+          "predicted_median": 0.01567266371299328,
+          "r2": -0.07208123063728866,
+          "requested_rows": 3168,
+          "valid_pairs": 3153
+        }
+      }
+    },
+    "P6": {
+      "active_channels": [
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "coefficients": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        9.356010773297844e-05,
+        0.0003333214845631055,
+        0.0001832759008396994,
+        0.0004963641172138078,
+        0.00025697988219856307
+      ],
+      "failure_reasons": [],
+      "feature_scales": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.0022522522158396896,
+        0.001468638402002398,
+        0.0011387163567633252,
+        0.0004922133030049736,
+        0.00034858925346270553
+      ],
+      "input_upper_bounds": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.7485774587839842,
+        1.090683857910335,
+        0.6056936108507216,
+        0.11129512131446972,
+        0.011793634257628582
+      ],
+      "intercept": 0.0039462690844245625,
+      "minimum_response_energy_MeV": 80.0,
+      "passed": true,
+      "required_channels": [
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "training_pairs": 2591,
+      "training_relative_error_floor": 0.0041667,
+      "training_requested_rows": 2592,
+      "validation": {
+        "event": {
+          "absolute_error_p95": 0.07241361300913854,
+          "coverage": 0.9990079365079365,
+          "median_absolute_relative_error": 0.09743861078369365,
+          "median_relative_bias": -0.07217328377757493,
+          "observed_median": 0.0067751,
+          "predicted_median": 0.006503454609650653,
+          "r2": 0.9559157013427433,
+          "requested_rows": 2016,
+          "valid_pairs": 2014
+        },
+        "quiet": {
+          "absolute_error_p95": 0.0009009774845899667,
+          "coverage": 0.9952651515151515,
+          "median_absolute_relative_error": 0.06656893492803162,
+          "median_relative_bias": 0.005421337778626079,
+          "observed_median": 0.0046409,
+          "predicted_median": 0.004660663494958545,
+          "r2": -0.09266084522980944,
+          "requested_rows": 3168,
+          "valid_pairs": 3153
+        }
+      }
+    },
+    "P7": {
+      "active_channels": [
+        10,
+        11,
+        12
+      ],
+      "coefficients": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.00014181295938200326,
+        0.00032559636897626826,
+        0.00017065417475098423
+      ],
+      "failure_reasons": [],
+      "feature_scales": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.0011387163567633252,
+        0.0004922133030049736,
+        0.00034858925346270553
+      ],
+      "input_upper_bounds": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.6056936108507216,
+        0.11129512131446972,
+        0.011793634257628582
+      ],
+      "intercept": 0.0021949664619558967,
+      "minimum_response_energy_MeV": 110.0,
+      "passed": true,
+      "required_channels": [
+        10,
+        11,
+        12
+      ],
+      "training_pairs": 2591,
+      "training_relative_error_floor": 0.0023374,
+      "training_requested_rows": 2592,
+      "validation": {
+        "event": {
+          "absolute_error_p95": 0.012541267778759137,
+          "coverage": 0.9990079365079365,
+          "median_absolute_relative_error": 0.0653081823095022,
+          "median_relative_bias": -0.03229906847785341,
+          "observed_median": 0.00303605,
+          "predicted_median": 0.0029546316076568884,
+          "r2": 0.9744380995616392,
+          "requested_rows": 2016,
+          "valid_pairs": 2014
+        },
+        "quiet": {
+          "absolute_error_p95": 0.000401440754965086,
+          "coverage": 0.9952651515151515,
+          "median_absolute_relative_error": 0.054729620702777426,
+          "median_relative_bias": 0.008171641241286665,
+          "observed_median": 0.0025661,
+          "predicted_median": 0.002582569816367081,
+          "r2": -0.11528832750050322,
+          "requested_rows": 3168,
+          "valid_pairs": 3153
+        }
+      }
+    }
+  },
+  "provenance": {
+    "P3_input_band_policy": "SGPS6.5\u201312MeV band overlaps legacyP3; its2017 calibrated energy center8.015MeV lies below legacy8.7MeV nominal lower edge and must not be discarded by a center-only8.7MeV cut.",
+    "calibration_dates": [
+      "2017-09-01",
+      "2017-09-02",
+      "2017-09-03",
+      "2017-09-04",
+      "2017-09-05",
+      "2017-09-06",
+      "2017-09-07",
+      "2017-09-08",
+      "2017-09-09",
+      "2017-09-10",
+      "2017-09-11",
+      "2017-09-12",
+      "2017-09-13",
+      "2017-09-14",
+      "2017-09-15",
+      "2017-09-16",
+      "2017-09-17",
+      "2017-09-18",
+      "2017-09-19",
+      "2017-09-20",
+      "2017-09-21",
+      "2017-09-22",
+      "2017-09-23",
+      "2017-09-24",
+      "2017-09-25",
+      "2017-09-26",
+      "2017-09-27",
+      "2017-09-28",
+      "2017-09-29",
+      "2017-09-30"
+    ],
+    "heldout_definition": "Event September 10\u201316; quiet September 20\u201330, 2017",
+    "legacy_csv_sha256": "9e6f46d4cdd7d6a754d575c80af70f32476df06d93c21aa1551c826c181abc07",
+    "legacy_url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2017/09/goes15/csv/g15_epead_p17ew_5m_20170901_20170930.csv",
+    "native_netcdf_sha256": "f5da29fe3a7dc3092a311a191ee015d6cb97773c6425e64214db2d0dab5fafb2",
+    "native_reader_details": {
+      "energy_coordinate_basis": "geometric_mean_of_native_L2_band_bounds_effective_field_unused",
+      "level": "L2",
+      "native_effective_energy_MeV": [
+        [
+          1.3773888339898797,
+          2.090454496036687,
+          2.777660886429443,
+          4.693825731745907,
+          8.01498596380555,
+          16.457909952360293,
+          30.800811677616547,
+          54.387682429020636,
+          90.79895373846551,
+          108.57347742427706,
+          128.2380598730346,
+          196.7739820199815,
+          333.92214661504556
+        ],
+        [
+          1.3773888339898797,
+          2.090454496036687,
+          2.777660886429443,
+          4.693825731745907,
+          8.01498596380555,
+          16.457909952360293,
+          31.822790575309387,
+          55.3277507223997,
+          90.95834211329932,
+          108.00185183597549,
+          129.89226304903613,
+          196.7739820199815,
+          333.92214661504556
+        ]
+      ],
+      "native_flux_units": "protons/(cm^2 sr keV s)",
+      "processing": "native 5-minute temperature-corrected AvgDiffProtonFlux; no temporal imputation",
+      "satellite": "GOES-16",
+      "yaw_policy": "legacy aggregate yaw: zero proves upright/-X west; nonzero rejected as ambiguous"
+    },
+    "sgps_url": "https://www.ngdc.noaa.gov/stp/space-weather/satellite-data/satellite-systems/goesr/solar_proton_events/sgps_sep2017_event_data/se_sgps-l2-avg5m_g16_s20172440000000_e20172732355000_v2_0_0.nc",
+    "training_definition": "September 1\u20139, 2017, simultaneous native SGPS and GOES15 W_UNCOR"
+  },
+  "reference_grid_MeV": [
+    1.3773888339898797,
+    2.090454496036687,
+    2.777660886429443,
+    4.693825731745907,
+    8.01498596380555,
+    16.457909952360293,
+    30.800811677616547,
+    54.387682429020636,
+    90.79895373846551,
+    108.57347742427706,
+    128.2380598730346,
+    196.7739820199815,
+    333.92214661504556
+  ],
+  "reference_kind": "observed_legacy",
+  "reference_quantity": "GOES-15 EPEAD W-labelled UNCOR differential channel-equivalent estimate",
+  "schema": "sep-proton-response-calibration-v2",
+  "status": "passed",
+  "training_fingerprint": "43792a7f38de57422dcf6ce434480ee8d8ee47c4cb19556a81134e3a676c6fcd",
+  "training_period": [
+    "2017-09-01 00:00:00+00:00",
+    "2017-09-09 23:55:00+00:00"
+  ],
+  "units": "protons/(cm^2 s sr MeV)",
+  "validation_gates": {
+    "maximum_event_median_absolute_relative_error": 0.35,
+    "maximum_event_median_relative_bias": 0.3,
+    "maximum_quiet_median_absolute_relative_error": 0.35,
+    "maximum_quiet_median_relative_bias": 0.2,
+    "minimum_event_r2": 0.8,
+    "minimum_training_pairs": 200,
+    "minimum_validation_coverage": 0.95,
+    "minimum_validation_pairs_per_regime": 100
+  },
+  "validation_target_note": "Held-out targets are simultaneous native legacy W-labelled UNCOR observations"
+}

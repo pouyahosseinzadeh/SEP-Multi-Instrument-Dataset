@@ -14,9 +14,11 @@
       "source_satellite": "GOES-16"
     }
   },
-  "calibration_id": "18bc5fea86988cda6d6dca8f8ef162e5802524f4803d4c6b6b7b62bf07a776a2",
-  "created_utc": "2026-11-12T04:09:04.940894+00:00",
-  "failure_reasons": [],
+  "calibration_id": "9ac65a829748e6987ed38cda00521e0bacea67accd42e6ce31bac2d64a769578",
+  "created_utc": "2026-12-08T18:34:48.729858+00:00",
+  "failure_reasons": [
+    "P3: quiet: median absolute relative error exceeds requirement"
+  ],
   "heldout_period": [
     "2017-09-10 00:00:00+00:00",
     "2017-09-30 23:55:00+00:00"
@@ -31,6 +33,104 @@
   "lineage": [],
   "method": "Nonnegative response from native channels at/above the legacy nominal lower band energy plus nonnegative intercept; four relative-Huber NNLS fits; no population mean matching",
   "models": {
+    "P3": {
+      "active_channels": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        11
+      ],
+      "coefficients": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        12.010675602876745,
+        0.21212260315657716,
+        0.046525013773133166,
+        0.00905063230655779,
+        0.005811722901856524,
+        0.0,
+        0.004122994068673767,
+        0.0
+      ],
+      "failure_reasons": [
+        "quiet: median absolute relative error exceeds requirement"
+      ],
+      "feature_scales": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        6.662152707576752,
+        0.29882154194638133,
+        0.020560590201057494,
+        0.0022522522158396896,
+        0.001468638402002398,
+        0.0011387163567633252,
+        0.0004922133030049736,
+        0.00034858925346270553
+      ],
+      "input_upper_bounds": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        48.87264594435692,
+        16.594592481851578,
+        4.935590550303459,
+        1.7485774587839842,
+        1.090683857910335,
+        0.6056936108507216,
+        0.11129512131446972,
+        0.011793634257628582
+      ],
+      "intercept": 0.010489175657129476,
+      "minimum_response_energy_MeV": 8.7,
+      "passed": false,
+      "required_channels": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "training_pairs": 2586,
+      "training_relative_error_floor": 0.037523,
+      "training_requested_rows": 2592,
+      "validation": {
+        "event": {
+          "absolute_error_p95": 21.059776527430046,
+          "coverage": 0.9990079365079365,
+          "median_absolute_relative_error": 0.17424884832936993,
+          "median_relative_bias": 0.1461434151790788,
+          "observed_median": 3.621,
+          "predicted_median": 4.58634686616907,
+          "r2": 0.8950566235006777,
+          "requested_rows": 2016,
+          "valid_pairs": 2014
+        },
+        "quiet": {
+          "absolute_error_p95": 0.05377277446022374,
+          "coverage": 0.9870580808080808,
+          "median_absolute_relative_error": 0.35016142498532243,
+          "median_relative_bias": -0.08641158261222448,
+          "observed_median": 0.056285,
+          "predicted_median": 0.04667379078746407,
+          "r2": -0.23571996338409473,
+          "requested_rows": 3168,
+          "valid_pairs": 3127
+        }
+      }
+    },
     "P4": {
       "active_channels": [
         5,
@@ -308,6 +408,94 @@
           "valid_pairs": 3153
         }
       }
+    },
+    "P7": {
+      "active_channels": [
+        10,
+        11,
+        12
+      ],
+      "coefficients": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.00014181295938200326,
+        0.00032559636897626826,
+        0.00017065417475098423
+      ],
+      "failure_reasons": [],
+      "feature_scales": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.0011387163567633252,
+        0.0004922133030049736,
+        0.00034858925346270553
+      ],
+      "input_upper_bounds": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.6056936108507216,
+        0.11129512131446972,
+        0.011793634257628582
+      ],
+      "intercept": 0.0021949664619558967,
+      "minimum_response_energy_MeV": 110.0,
+      "passed": true,
+      "required_channels": [
+        10,
+        11,
+        12
+      ],
+      "training_pairs": 2591,
+      "training_relative_error_floor": 0.0023374,
+      "training_requested_rows": 2592,
+      "validation": {
+        "event": {
+          "absolute_error_p95": 0.012541267778759137,
+          "coverage": 0.9990079365079365,
+          "median_absolute_relative_error": 0.0653081823095022,
+          "median_relative_bias": -0.03229906847785341,
+          "observed_median": 0.00303605,
+          "predicted_median": 0.0029546316076568884,
+          "r2": 0.9744380995616392,
+          "requested_rows": 2016,
+          "valid_pairs": 2014
+        },
+        "quiet": {
+          "absolute_error_p95": 0.000401440754965086,
+          "coverage": 0.9952651515151515,
+          "median_absolute_relative_error": 0.054729620702777426,
+          "median_relative_bias": 0.008171641241286665,
+          "observed_median": 0.0025661,
+          "predicted_median": 0.002582569816367081,
+          "r2": -0.11528832750050322,
+          "requested_rows": 3168,
+          "valid_pairs": 3153
+        }
+      }
     }
   },
   "provenance": {
@@ -387,7 +575,6 @@
       "satellite": "GOES-16",
       "yaw_policy": "legacy aggregate yaw: zero proves upright/-X west; nonzero rejected as ambiguous"
     },
-    "response_input_policy": "Native centres at or above nominal lower energy: P4 15, P5 40, P6 80 MeV; unavailable irrelevant lower-energy channels cannot invalidate a high-energy observation.",
     "sgps_url": "https://www.ngdc.noaa.gov/stp/space-weather/satellite-data/satellite-systems/goesr/solar_proton_events/sgps_sep2017_event_data/se_sgps-l2-avg5m_g16_s20172440000000_e20172732355000_v2_0_0.nc",
     "training_definition": "September 1\u20139, 2017, simultaneous native SGPS and GOES15 W_UNCOR"
   },
@@ -408,9 +595,9 @@
   ],
   "reference_kind": "observed_legacy",
   "reference_quantity": "GOES-15 EPEAD W-labelled UNCOR differential channel-equivalent estimate",
-  "schema": "sep-proton-response-calibration-v1",
-  "status": "passed",
-  "training_fingerprint": "150a05bfa14321b78e3723a7329ca6a1beb89c250d0ddfbcbe5cbc1b98d9c0ce",
+  "schema": "sep-proton-response-calibration-v2",
+  "status": "failed",
+  "training_fingerprint": "43792a7f38de57422dcf6ce434480ee8d8ee47c4cb19556a81134e3a676c6fcd",
   "training_period": [
     "2017-09-01 00:00:00+00:00",
     "2017-09-09 23:55:00+00:00"

@@ -1,4 +1,4 @@
-"""Append observed flare samples to the ten frozen original feature files."""
+"""Append observed flare samples to the seven historical GOES feature files."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -17,7 +17,7 @@ from .compatible_baseline import (FEATURES, STEPS, BASELINES, baseline_fingerpri
 from .compatible_catalogs import ASSOCIATION_RULE, METHOD_URL, fetch_goes_flares, label_flare_events
 from .compatible_sources import CompatibleSourceStore
 
-VERSION = "original-ten-strict-v3"
+VERSION = "goes-seven-strict-v1"
 MISSING = -9999.0
 
 
@@ -167,8 +167,8 @@ def _build_feature(feature: str, baseline: pd.DataFrame, extension: pd.DataFrame
     lookahead = pd.Timedelta(minutes=info["bin_lookahead_minutes"])
     for month in months.unique():
         positions = np.flatnonzero(months.eq(month))
-        first_grid = window_index(onsets.iloc[positions[0]])
-        last_grid = window_index(onsets.iloc[positions[-1]])
+        first_grid = window_index(onsets.iloc[positions].min())
+        last_grid = window_index(onsets.iloc[positions].max())
         low, high = first_grid[0], last_grid[-1] + pd.Timedelta(minutes=5)
         print(f"[FEATURE] {feature} {month}: {len(positions)} flare windows", flush=True)
         series = store.range(feature, low, high)
@@ -211,7 +211,7 @@ def _build_feature(feature: str, baseline: pd.DataFrame, extension: pd.DataFrame
 def _quality_summary(feature: str, quality: pd.DataFrame) -> dict:
     audited = quality.observed_points.notna()
     n = int(audited.sum())
-    return {"feature": feature, "historical_rows": int((quality.origin == "baseline_frozen").sum()),
+    return {"feature": feature, "historical_rows": int(quality.origin.isin(["baseline_frozen", "historical_native"]).sum()),
             "audited_extension_rows": n,
             "missing_fraction_before": float((STEPS - quality.loc[audited, "observed_points"]).sum() / (n * STEPS)) if n else None,
             "missing_fraction_after": float(quality.missing_points_after.sum() / (len(quality) * STEPS)),
@@ -223,10 +223,47 @@ def _quality_summary(feature: str, quality: pd.DataFrame) -> dict:
 
 
 def _feature_sources(records: list[dict], feature: str) -> list[dict]:
-    dataset = "OMNI_HRO2_5MIN" if feature in FEATURES[:5] else "goesp_xray_flux_P1M"
-    if feature in ("P4", "P5", "P6"):
+    if feature not in FEATURES:
+        raise ValueError(f"Unsupported GOES feature: {feature}")
+    dataset = "goesp_xray_flux_P1M"
+    if feature in ("P3", "P4", "P5", "P6", "P7"):
         return [r for r in records if r.get("product") == "p17ew" or r.get("source") == "structural_unavailability"]
     return [r for r in records if r.get("dataset") == dataset]
+
+
+
+def _collect_historical_feature(feature, metadata, outdir, cache):
+    """Collect newly added channels on the unchanged historical flare cohort."""
+    from .legacy_protons import LegacyProtonStore, NEW_HISTORICAL_FEATURES, SELECTION_POLICY
+    if feature not in NEW_HISTORICAL_FEATURES:
+        raise ValueError("Historical direct collection is reserved for P3/P7")
+    folder = Path(outdir) / "historical_native"
+    path, qpath = folder / f"{feature}.csv", folder / f"{feature}_quality.csv"
+    checkpoint = folder / f"{feature}_checkpoint.json"
+    inputs = {"version": VERSION, "feature": feature, "selection_policy": SELECTION_POLICY,
+              "metadata_sha256": hashlib.sha256(metadata.to_csv(index=False).encode()).hexdigest(),
+              "gap_policy": "native_observations_only_no_imputation", "causal_lookahead_minutes": 5}
+    if checkpoint.is_file() and path.is_file() and qpath.is_file():
+        saved = json.loads(checkpoint.read_text())
+        if saved.get("inputs") == inputs and all(file_sha256(p) == saved.get("sha256", {}).get(p.name) for p in (path, qpath)):
+            frame = pd.read_csv(path, float_precision="round_trip", low_memory=False)
+            quality = pd.read_csv(qpath, dtype={"point_status": str, "causality_mask": str}, low_memory=False)
+            pd.testing.assert_frame_equal(frame[list(metadata.columns)], metadata, check_dtype=False, check_exact=True)
+            print(f"[RESUME] Verified collected historical {feature}", flush=True)
+            return frame, quality, saved
+    store = LegacyProtonStore(Path(cache) / "historical_sources")
+    empty = pd.DataFrame(columns=list(metadata.columns) + window_columns(feature))
+    frame, quality = _build_feature(feature, empty, metadata, store, raw_extension=True)
+    quality["sample_id"] = [f"historical-{i}" for i in range(len(metadata))]
+    quality["origin"] = "historical_native"
+    quality["source_method"] = "newly_collected_NOAA_EPS_EPEAD_uncorrected; native_QC; causal_guard; no_gap_filling"
+    _atomic_csv(path, frame)
+    _atomic_csv(qpath, quality)
+    saved = {"inputs": inputs, "source_metadata": store.metadata(feature),
+             "sources": list(store.source_records),
+             "sha256": {p.name: file_sha256(p) for p in (path, qpath)}}
+    _atomic_json(checkpoint, saved)
+    return frame, quality, saved
 
 
 def build_compatible_dataset(*, end_date: str = "2025-12-31", extension_start: str = "2014-01-01",
@@ -249,7 +286,7 @@ def build_compatible_dataset(*, end_date: str = "2025-12-31", extension_start: s
         except (ValueError, OSError, AssertionError, KeyError):
             pass
         else:
-            print("[RESUME] Completed original-ten acquisition verified", flush=True)
+            print("[RESUME] Completed GOES acquisition verified", flush=True)
             return json.loads(existing_manifest.read_text())
     _atomic_json(config_path, config)
     status_path = outdir / "build_status.json"
@@ -261,8 +298,13 @@ def build_compatible_dataset(*, end_date: str = "2025-12-31", extension_start: s
         results, summaries, unavailable = [], [], []
         for feature in FEATURES:
             print(f"[BUILD] {feature}: preserving {len(metadata)} historical samples", flush=True)
-            path = locate_baseline(feature, cache, baseline_dir)
-            baseline = load_baseline(feature, path, metadata)
+            historical_quality, historical_record = None, None
+            if feature in BASELINES:
+                path = locate_baseline(feature, cache, baseline_dir)
+                baseline = load_baseline(feature, path, metadata)
+            else:
+                baseline, historical_quality, historical_record = _collect_historical_feature(feature, metadata, outdir, cache)
+                path = outdir / "historical_native" / f"{feature}.csv"
             signature = file_sha256(path)
             name = f"1998_{pd.Timestamp(end_date).year}_MEMSEP_dataset_with_{feature}_filled.csv"
             target, quality_path = outdir / name, outdir / "quality" / f"{feature}_quality.csv"
@@ -278,6 +320,8 @@ def build_compatible_dataset(*, end_date: str = "2025-12-31", extension_start: s
                     combined, quality = _build_feature(feature, baseline, extension, store, raw_extension=True)
                 else:
                     combined, quality = _build_feature(feature, baseline, extension, store)
+                if historical_quality is not None:
+                    quality = pd.concat([historical_quality, quality.iloc[len(baseline):]], ignore_index=True)
                 _atomic_csv(target, combined)
                 del combined
                 restored = pd.read_csv(target, float_precision="round_trip", low_memory=False)
@@ -291,7 +335,8 @@ def build_compatible_dataset(*, end_date: str = "2025-12-31", extension_start: s
                           "extension_rows": len(extension), "baseline_sha256": signature,
                           "historical_numeric_fingerprint": baseline_fingerprint(baseline, feature),
                           "historical_full_frame_roundtrip_verified": True,
-                          "baseline_source": str(path) if baseline_dir else BASELINES[feature].url,
+                          "baseline_source": (str(path) if baseline_dir else BASELINES[feature].url) if feature in BASELINES else "newly_collected_NOAA_EPS_EPEAD_historical_observations",
+                          "historical_collection": historical_record,
                           "source_metadata": store.metadata(feature), "source_records": _feature_sources(store.source_records, feature)}
                 saved = {"inputs": inputs, "record": record,
                          "sha256": {p.name: file_sha256(p) for p in (target, quality_path)}}
@@ -322,15 +367,15 @@ def build_compatible_dataset(*, end_date: str = "2025-12-31", extension_start: s
                                "excluded_label_rows": label_record["excluded_label_rows"],
                                "status_counts": label_record["status_counts"], "source_records": label_record["sources"],
                                "limitations": "Historical labels unchanged. New competing-flare grouping is documented, not bitwise reproduction of unpublished code. Original sep_fluence normalization unknown; new sep_fluence fields missing; pfu-second fluences in label_audit.csv."},
-                    "baseline_quality": "Historical filled values preserved; historical prefill missingness and imputation masks unknown.",
+                    "baseline_quality": "Published Xs/Xl/P4/P5/P6 values preserved for original-mask restoration at repair; newly collected P3/P7 retain native observations and explicit gaps with point masks.",
                     "feature_files": results, "quality_summary": summaries,
                     "partial_extension_range": extension_start != "2014-01-01" or end_date != "2025-12-31"}
         _atomic_json(outdir / "dataset_manifest.json", manifest)
-        report = ["Original ten-feature extension", f"Range: historical 1998–2013 unchanged; requested extension {extension_start} through {end_date} inclusive.",
+        report = ["Seven-feature GOES extension", f"Range: historical 1998–2013 unchanged; requested extension {extension_start} through {end_date} inclusive.",
                   f"Samples: {len(metadata)} historical + {len(extension)} observed, labelled extension flares per file.",
                   f"Excluded unresolved labels: {label_record['excluded_label_rows']} (label_audit.csv).",
                   "P4/P5/P6 after 2020-03-04 23:55 UTC are unavailable. They remain -9999, including in _filled.csv files; no replacement bands or median fill.",
-                  f"Unavailable channel windows: {len(unavailable)} across the ten files (unavailable_channels.csv).",
+                  f"Unavailable channel windows: {len(unavailable)} across the seven GOES files (unavailable_channels.csv).",
                   "Historical metadata and all 288 historical values passed exact numerical/string round-trip checks.",
                   "Extension windows store source observations and explicit gaps until final processing." if raw_extension else
                   "New gap filling: interior linear interpolation; nearest observed edges; frozen historical medians only for wholly missing covered segments. Quality masks record each operation.",
@@ -365,7 +410,7 @@ def validate_dataset(dataset_dir: str | Path) -> dict:
             raise ValueError(f"Label/cohort checksum mismatch: {filename}")
     extension = pd.read_csv(root / "extension_samples.csv", float_precision="round_trip", low_memory=False)
     if [r["feature"] for r in manifest["feature_files"]] != list(FEATURES):
-        raise ValueError("Manifest must contain the ten original features in order")
+        raise ValueError("Manifest must contain the seven GOES features in order")
     aligned = None
     for record in manifest["feature_files"]:
         feature, path = record["feature"], root / record["filename"]
@@ -392,6 +437,13 @@ def validate_dataset(dataset_dir: str | Path) -> dict:
             raise ValueError(f"Missing values and quality records disagree: {feature}")
         if "point_status" not in quality or not quality.point_status.str.fullmatch(r"[OIEMSGU]{288}").all():
             raise ValueError(f"Invalid per-point quality mask: {feature}")
+        if feature not in BASELINES:
+            historical_quality = quality.iloc[:len(metadata)]
+            if not historical_quality.point_status.str.fullmatch("[OG]{288}").all():
+                raise ValueError(f"Newly collected historical values require native O/G masks: {feature}")
+            old_masks = np.array([list(v) for v in historical_quality.point_status], dtype="U1")
+            if not np.array_equal(old_masks == "G", values[:len(metadata)] == MISSING):
+                raise ValueError(f"Historical raw availability disagrees with values: {feature}")
         new_quality = quality.iloc[len(metadata):]
         if new_quality.point_status.str.contains("U").any():
             raise ValueError(f"Unknown prefill quality in extension: {feature}")

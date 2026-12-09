@@ -1,4 +1,4 @@
-"""Prepare native spectra for the ten-feature repair or a legacy research extension."""
+"""Prepare the seven GOES predictors and audited native proton spectra."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -16,16 +16,17 @@ from .compatible_builder import (MISSING, STEPS, _atomic_csv, _atomic_json,
                                  file_sha256, validate_dataset, window_index)
 from .compatible_sources import LEGACY_END
 
-MAGNETIC_FEATURES = ("USFLUXL", "R_VALUE")
-FEATURES = tuple(LEGACY_FEATURES) + MAGNETIC_FEATURES
-VERSION = "twelve-features-sgps-v1"
-NATIVE_WORKFLOW = "enhanced_ten_feature_native_acquisition"
-NATIVE_VERSION = "ten-feature-native-acquisition-v1"
+MAGNETIC_FEATURES = ()
+FEATURES = tuple(LEGACY_FEATURES)
+PROTON_FEATURES = ("P3", "P4", "P5", "P6", "P7")
+VERSION = "goes-native-acquisition-v1"
+NATIVE_WORKFLOW = "goes_native_acquisition_v1"
+NATIVE_VERSION = VERSION
 NATIVE_BANK = Path(__file__).resolve().parents[1] / "calibration" / "proton_calibration_bank.json"
 
 
 def feature_columns(feature: str) -> list[str]:
-    if feature not in FEATURES:
+    if feature not in FEATURES and feature not in ("USFLUXL", "R_VALUE"):
         raise ValueError(f"Unknown feature: {feature}")
     return [f"{feature}_{i}" for i in range(STEPS, 0, -1)]
 
@@ -267,30 +268,31 @@ def enhance_dataset(legacy_dir: str | Path = "data/processed/compatible_1998_202
                     outdir: str | Path = "data/processed/enhanced_1998_2025",
                     cache_dir: str | Path = "data/cache/enhanced", magnetic_csv: str | Path | None = None,
                     verify_legacy: bool = True, sgps_store=None, magnetic_store=None,
-                    native_ten_only=False, calibration_bank=None) -> dict:
+                    native_ten_only=True, calibration_bank=None) -> dict:
     legacy_dir, outdir = Path(legacy_dir), Path(outdir)
     if legacy_dir.resolve() == outdir.resolve():
         raise ValueError("Enhanced outputs need their own directory to preserve original files")
-    if native_ten_only and (magnetic_csv is not None or magnetic_store is not None):
-        raise ValueError("Native ten-feature acquisition does not accept a magnetic source")
+    if not native_ten_only or magnetic_csv is not None or magnetic_store is not None:
+        raise ValueError("Only the native GOES acquisition is supported; magnetic research features have been retired")
     if verify_legacy:
         validate_dataset(legacy_dir)
     original_manifest = json.loads((legacy_dir / "dataset_manifest.json").read_text())
     entries = {e["feature"]: e for e in original_manifest["feature_files"]}
     if list(entries) != list(LEGACY_FEATURES):
-        raise ValueError("The input must be a complete original ten-feature build")
-    source = legacy_dir / entries["Vx"]["filename"]
-    columns = list(pd.read_csv(source, nrows=0).columns[:52])
+        raise ValueError("The input must be a complete seven-feature GOES build")
+    source = legacy_dir / entries[LEGACY_FEATURES[0]]["filename"]
+    columns = original_manifest["metadata_columns"]
     metadata = pd.read_csv(source, usecols=columns, float_precision="round_trip", low_memory=False)
-    if len(columns) != 52 or not {"FlrOnset", "event_type", "noaa_active_region"}.issubset(metadata):
-        raise ValueError("Expected original 52-column sample metadata")
-    sample_audit = pd.read_csv(legacy_dir / "quality" / "Vx_quality.csv", usecols=["row_index", "sample_id"], dtype={"sample_id": str})
+    if len(set(columns)) != len(columns) or not {"FlrOnset", "event_type", "noaa_active_region"}.issubset(metadata):
+        raise ValueError("Expected declared GOES sample metadata")
+    sample_audit = pd.read_csv(legacy_dir / "quality" / f"{LEGACY_FEATURES[0]}_quality.csv", usecols=["row_index", "sample_id"], dtype={"sample_id": str})
     if sample_audit.row_index.tolist() != list(range(len(metadata))):
         raise ValueError("Original sample audit is not aligned with metadata")
     features = tuple(LEGACY_FEATURES) if native_ten_only else FEATURES
     end = original_manifest["config"]["end_date_inclusive"]
     config = {"version": NATIVE_VERSION if native_ten_only else VERSION,
               "legacy_config_sha256": hashlib.sha256(json.dumps(original_manifest["config"], sort_keys=True).encode()).hexdigest(),
+              "input_feature_records_sha256": hashlib.sha256(json.dumps(entries, sort_keys=True).encode()).hexdigest(),
               "input_files": {f: e["sha256"] for f, e in entries.items()}, "features": list(features),
               "input_quality_files": {f: file_sha256(legacy_dir / "quality" / f"{f}_quality.csv") for f in LEGACY_FEATURES},
               "end_date_inclusive": end, "magnetic_csv_sha256": file_sha256(magnetic_csv) if magnetic_csv else None,
@@ -343,7 +345,7 @@ def enhance_dataset(legacy_dir: str | Path = "data/processed/compatible_1998_202
             saved = json.loads(checkpoint.read_text()) if checkpoint.exists() else {}
             evidence = saved.get("record", {}).get("audit_files_sha256", {})
             if native_ten_only:
-                evidence_valid = evidence == (native_evidence if feature in ("P4", "P5", "P6") else {})
+                evidence_valid = evidence == (native_evidence if feature in PROTON_FEATURES else {})
             else:
                 evidence_valid = "audit_files_sha256" in saved.get("record", {}) and all((outdir / p).is_file() and file_sha256(outdir / p) == digest for p, digest in evidence.items())
             if saved.get("config") == config and evidence_valid and all(p.exists() and saved.get("sha256", {}).get(p.name) == file_sha256(p) for p in (target, audit_path)):
@@ -359,7 +361,7 @@ def enhance_dataset(legacy_dir: str | Path = "data/processed/compatible_1998_202
                         if file_sha256(oldpath) != entries[feature]["sha256"]:
                             raise ValueError(f"Compatible source file changed: {feature}")
                         _link_or_copy_atomic(oldpath, target)
-                    elif feature in ("P4", "P5", "P6"):
+                    elif feature in PROTON_FEATURES:
                         frame = pd.read_csv(oldpath, float_precision="round_trip", low_memory=False)
                         original_values = frame[feature_columns(feature)].to_numpy(dtype=float)
                         result, quality = _proton_overlay(feature, frame, quality, sgps_store, outdir / "continuation_audit")
@@ -371,7 +373,7 @@ def enhance_dataset(legacy_dir: str | Path = "data/processed/compatible_1998_202
                         del frame, original_values, result, result_values
                     else:
                         _copy_atomic(oldpath, target)
-                    old_proton_overlay = feature in ("P4", "P5", "P6") and not native_ten_only
+                    old_proton_overlay = feature in PROTON_FEATURES and not native_ten_only
                     source_metadata = sgps_store.metadata(feature) if old_proton_overlay else entries[feature].get("source_metadata", {})
                     sources = list(sgps_store.source_records) if old_proton_overlay else entries[feature].get("source_records", [])
                 else:
@@ -382,20 +384,22 @@ def enhance_dataset(legacy_dir: str | Path = "data/processed/compatible_1998_202
                 restored = pd.read_csv(target, float_precision="round_trip", low_memory=False)
                 pd.testing.assert_frame_equal(metadata, restored[columns], check_exact=True, check_dtype=False)
                 if list(restored.columns) != columns + feature_columns(feature):
-                    raise AssertionError(f"Wrong 340-column export layout: {feature}")
+                    raise AssertionError(f"Wrong GOES export layout: {feature}")
                 del restored
                 quality["sample_id"] = sample_audit.sample_id.to_numpy()
                 if native_ten_only:
                     _link_or_copy_atomic(legacy_dir / "quality" / f"{feature}_quality.csv", audit_path)
                 else:
                     _atomic_csv(audit_path, quality)
-                record = {"feature": feature, "filename": name, "rows": len(metadata), "columns": 340,
+                record = {"feature": feature, "filename": name, "rows": len(metadata), "columns": len(columns) + STEPS,
                           "source_metadata": source_metadata, "source_records": sources}
+                if feature in LEGACY_FEATURES and "historical_collection" in entries[feature]:
+                    record["historical_collection"] = entries[feature]["historical_collection"]
                 if native_ten_only:
-                    record["audit_files_sha256"] = native_evidence if feature in ("P4", "P5", "P6") else {}
+                    record["audit_files_sha256"] = native_evidence if feature in PROTON_FEATURES else {}
                 else:
                     evidence_paths = list((outdir / "continuation_audit").glob(f"{feature}_*.csv"))
-                    if feature in ("P4", "P5", "P6"):
+                    if feature in PROTON_FEATURES:
                         evidence_paths += list((outdir / "continuation_audit").glob("native_sgps_*.csv"))
                     record["audit_files_sha256"] = {str(p.relative_to(outdir)): file_sha256(p) for p in evidence_paths}
                 saved = {"config": config, "record": record,
@@ -414,16 +418,16 @@ def enhance_dataset(legacy_dir: str | Path = "data/processed/compatible_1998_202
                     "metadata_columns": columns, "feature_files": results, "quality_summary": summaries,
                     "proton_continuation": "D=log-energy/log-flux SGPS estimate at nominal GOES-15 reported energies; H=bounded causal hold. These are not identical EPEAD responses or cross-calibrated legacy fluxes.",
                     "magnetic_sampling": "native MDI/HMI observations; integration guard and bounded backward hold; R_VALUE is already a log index",
-                    "legacy_preservation": "All original nonmissing values and all sample metadata/labels are unchanged; original ten files remain in legacy_dir."}
+                    "legacy_preservation": "All original nonmissing values and all sample metadata/labels are unchanged; seven GOES acquisition files remain in legacy_dir."}
         if native_ten_only:
             manifest["proton_continuation"] = config["proton_method"]
             manifest["magnetic_sampling"] = None
-            archive_description = ["Native acquisition archive for the original ten features",
-                                   f"Rows per feature: {len(metadata)}; original 52 metadata + 288 values.",
+            archive_description = ["Native acquisition archive for the seven GOES features",
+                                   f"Rows per feature: {len(metadata)}; {len(columns)} metadata + 288 values.",
                                    "The source CSVs retain legacy gaps. The separate native spectra are the inputs to response calibration and gap-free repair.",
                                    "Native source and timestamp audit files are checksummed by month in continuation_audit/."]
         else:
-            archive_description = ["Enhanced twelve-feature dataset", f"Rows per feature: {len(metadata)}; original 52 metadata + 288 values.",
+            archive_description = ["Enhanced twelve-feature dataset", f"Rows per feature: {len(metadata)}; {len(columns)} metadata + 288 values.",
             "Original ten-file release remains unchanged in: " + str(legacy_dir.resolve()),
             "P4/P5/P6 after March 4, 2020 use SGPS-derived flux at 30.6, 63.1 and 165 MeV where available.",
             "D denotes an energy-interpolated estimate, H denotes a bounded causal hold. This is not an identical detector response or a validated universal calibration.",
@@ -475,7 +479,7 @@ def validate_enhanced_dataset(dataset_dir: str | Path) -> dict:
             metadata = frame[cols]
         else:
             pd.testing.assert_frame_equal(metadata, frame[cols], check_exact=True, check_dtype=False)
-        if native_ten_only and feature in ("P4", "P5", "P6"):
+        if native_ten_only and feature in PROTON_FEATURES:
             expected = {f"continuation_audit/native_sgps_{month}.{ext}"
                         for month, _ in _native_windows(metadata) for ext in ("csv.gz", "json")}
             if set(evidence) != expected:

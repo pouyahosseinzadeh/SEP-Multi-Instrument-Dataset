@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from sep_dataset import compatible_builder as builder
-from sep_dataset.compatible_baseline import FEATURES, window_columns
+from sep_dataset.compatible_baseline import FEATURES, FROZEN_FEATURES, NEW_HISTORICAL_FEATURES, window_columns
 
 
 def test_interrupted_build_records_status_and_never_claims_completion(tmp_path, monkeypatch):
@@ -34,10 +34,10 @@ def _metadata():
         "peak_time": ["1998-01-01T03:07:00.000", "2013-12-31T12:05:00.000"],
         "end_time": ["1998-01-01T03:11:00.000", "2013-12-31T12:15:00.000"],
         "event_type": [0, 1],
-        **{f"original_meta_{i}": [float(i), float(i + 1)] for i in range(44)},
+        **{f"original_meta_{i}": [float(i), float(i + 1)] for i in range(37)},
     })
     frame["original_meta_0"] = ["unchanged historical A", "unchanged historical B"]
-    assert len(frame.columns) == 52
+    assert len(frame.columns) == 45
     return frame
 
 
@@ -57,7 +57,7 @@ class FakeStore:
     def range(self, feature, start, stop):
         index = pd.date_range(start, stop, freq="5min", inclusive="left")
         series = pd.Series(2., index=index)
-        if feature in ("P4", "P5", "P6"):
+        if feature in ("P3", "P4", "P5", "P6", "P7"):
             series.loc[index >= pd.Timestamp("2020-03-05T00:00:00Z")] = np.nan
         return series
 
@@ -123,12 +123,12 @@ def test_wholly_missing_covered_window_uses_only_frozen_historical_medians():
     assert status == "MMG"
 
 
-@pytest.mark.parametrize("feature, expected_causal", [("F", 1), ("Xs", 0)])
+@pytest.mark.parametrize("feature, expected_causal", [("P4", 1), ("Xs", 0)])
 def test_feature_build_preserves_history_and_masks_only_future_native_bin(feature, expected_causal):
     metadata = _metadata()
     baseline = _baseline(feature, metadata)
     extension = metadata.iloc[[0]].copy()
-    extension["FlrOnset"] = "2025-01-02 00:03:00"
+    extension["FlrOnset"] = "2019-01-02 00:03:00"
 
     class SpikeStore(FakeStore):
         def range(self, feature, start, stop):
@@ -164,7 +164,7 @@ def test_cross_coverage_window_retains_structural_last_point():
 def test_fresh_extension_preserves_gaps_for_final_selection():
     metadata = _metadata()
     extension = metadata.iloc[[0]].copy()
-    extension["FlrOnset"] = "2025-01-02 00:03:00"
+    extension["FlrOnset"] = "2019-01-02 00:03:00"
 
     class GapStore(FakeStore):
         def range(self, feature, start, stop):
@@ -177,12 +177,12 @@ def test_fresh_extension_preserves_gaps_for_final_selection():
             result.iloc[5, 0] = "missing_measurement"
             return result
 
-    combined, quality = builder._build_feature("Vx", _baseline("Vx", metadata), extension, GapStore(), raw_extension=True)
+    combined, quality = builder._build_feature("P4", _baseline("P4", metadata), extension, GapStore(), raw_extension=True)
     assert quality.iloc[-1].point_status == "O"*5 + "G" + "O"*281 + "G"
     assert quality.iloc[-1].missing_points_after == 2
     assert quality.iloc[-1].median_filled_points == 0
-    assert combined.iloc[-1].Vx_283 == builder.MISSING
-    assert combined.iloc[-1].Vx_1 == builder.MISSING
+    assert combined.iloc[-1].P4_283 == builder.MISSING
+    assert combined.iloc[-1].P4_1 == builder.MISSING
 
 
 def test_config_retains_inclusive_end_and_rejects_unsupported_dates():
@@ -195,12 +195,12 @@ def test_config_retains_inclusive_end_and_rejects_unsupported_dates():
         builder._config("2014-1-1", "2025-12-31")
 
 
-def test_full_ten_feature_build_resume_integrity_and_legacy_date_formats(tmp_path, monkeypatch):
+def test_full_seven_feature_build_resume_integrity_and_legacy_date_formats(tmp_path, monkeypatch):
     metadata = _metadata()
     baseline_dir, outdir = tmp_path / "baselines", tmp_path / "output"
     baseline_dir.mkdir()
     expected = {}
-    for feature in FEATURES:
+    for feature in FROZEN_FEATURES:
         expected[feature] = _baseline(feature, metadata)
         expected[feature].to_csv(baseline_dir / f"1998_2013_MEMSEP_dataset_with_{feature}_filled.csv", index=False)
     labels = pd.concat([metadata.iloc[[0]], metadata.iloc[[1]]], ignore_index=True)
@@ -216,12 +216,14 @@ def test_full_ten_feature_build_resume_integrity_and_legacy_date_formats(tmp_pat
 
     actual_build = builder._build_feature
 
-    def tracked_build(feature, *args):
-        calls["features"].append(feature)
-        return actual_build(feature, *args)
+    def tracked_build(feature, *args, **kwargs):
+        if len(args[0]):
+            calls["features"].append(feature)
+        return actual_build(feature, *args, **kwargs)
 
     monkeypatch.setattr(builder, "read_original_metadata", lambda: metadata.copy())
     monkeypatch.setattr(builder, "CompatibleSourceStore", FakeStore)
+    monkeypatch.setattr("sep_dataset.legacy_protons.LegacyProtonStore", FakeStore)
     monkeypatch.setattr(builder, "fetch_goes_flares", lambda *args: labels.copy())
     monkeypatch.setattr(builder, "label_flare_events", label_flare_events)
     monkeypatch.setattr(builder, "_build_feature", tracked_build)
@@ -234,22 +236,28 @@ def test_full_ten_feature_build_resume_integrity_and_legacy_date_formats(tmp_pat
     for feature in FEATURES:
         path = outdir / f"1998_2025_MEMSEP_dataset_with_{feature}_filled.csv"
         exported = pd.read_csv(path, float_precision="round_trip")
-        assert exported.shape == (4, 340)
-        pd.testing.assert_frame_equal(exported.iloc[:2], expected[feature], check_exact=True, check_dtype=False)
+        assert exported.shape == (4, 333)
+        if feature in FROZEN_FEATURES:
+            pd.testing.assert_frame_equal(exported.iloc[:2], expected[feature], check_exact=True, check_dtype=False)
+        else:
+            pd.testing.assert_frame_equal(exported.iloc[:2][metadata.columns], metadata, check_exact=True, check_dtype=False)
         assert exported.FlrOnset.iloc[2:].tolist() == ["2014-01-02 00:03:00", "2025-12-31 23:59:00"]
         assert exported.start_time.iloc[2:].tolist() == ["2014-01-02T00:03:00.000", "2025-12-31T23:59:00.000"]
         assert pd.to_datetime(exported.FlrOnset, utc=True).notna().all()
-        if feature in ("P4", "P5", "P6"):
+        if feature in ("P3", "P4", "P5", "P6", "P7"):
             assert (exported[window_columns(feature)].iloc[-1] == -9999).all()
         q = pd.read_csv(outdir / "quality" / f"{feature}_quality.csv", dtype={"point_status": str, "causality_mask": str})
+        if feature in NEW_HISTORICAL_FEATURES:
+            assert q.point_status.iloc[:2].str.fullmatch("[OG]{288}").all()
+            assert q.origin.iloc[:2].eq("historical_native").all()
         assert q.causality_mask.iloc[2].startswith("0" * 287)
     builder.build_compatible_dataset(**kwargs)
     assert calls["labels"] == 1
     assert calls["features"] == list(FEATURES)
-    target = outdir / "1998_2025_MEMSEP_dataset_with_F_filled.csv"
+    target = outdir / "1998_2025_MEMSEP_dataset_with_Xs_filled.csv"
     target.write_text(target.read_text() + "\n")
     with pytest.raises(ValueError, match="Checksum"):
         builder.validate_dataset(outdir)
     builder.build_compatible_dataset(**kwargs)
-    assert calls["features"] == list(FEATURES) + ["F"]
+    assert calls["features"] == list(FEATURES) + ["Xs"]
     assert builder.validate_dataset(outdir)["valid"]

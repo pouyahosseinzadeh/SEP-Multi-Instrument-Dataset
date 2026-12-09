@@ -26,16 +26,10 @@ def test_parameter_selection_preserves_server_order_and_feature_mapping():
     ]
 
 
-def test_omni_bmag_selects_field_magnitude_instead_of_observation_interval():
-    info = {"parameters": [
-        {"name": "Time", "type": "isotime"},
-        {"name": "Time_btwn_obs", "type": "double", "description": "Time between observations (seconds)"},
-        {"name": "F", "type": "double", "description": "Magnitude of avg. field vector (nT)"},
-    ]}
-    selected = HapiClient.select_parameters(
-        info, {"Bmag": DEFAULT_HAPI_SPECS[0].feature_aliases["Bmag"]}
-    )
-    assert [(item.feature, item.parameter) for item in selected] == [("Bmag", "F")]
+def test_default_sources_are_goes_only():
+    assert DEFAULT_HAPI_SPECS
+    assert all("GOES" in spec.notes for spec in DEFAULT_HAPI_SPECS)
+    assert not any("omni" in (spec.name + spec.dataset).lower() for spec in DEFAULT_HAPI_SPECS)
 
 
 def test_data_requests_and_labels_columns_in_server_order(tmp_path, monkeypatch):

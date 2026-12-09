@@ -32,8 +32,8 @@ class Response:
 @pytest.fixture
 def download(tmp_path, monkeypatch):
     content = b"abcdefghij"
-    spec = cb.BaselineSpec("Vx", "Vx.csv", len(content), hashlib.md5(content).hexdigest())
-    target = tmp_path / "Vx.csv"
+    spec = cb.BaselineSpec("Xs", "Xs.csv", len(content), hashlib.md5(content).hexdigest())
+    target = tmp_path / "Xs.csv"
     monkeypatch.setattr(cb.time, "sleep", lambda *args: None)
     return spec, target, target.with_suffix(".csv.part"), content
 
@@ -124,7 +124,7 @@ def baseline_fixture():
         "event_type": [0, 1], "Rise Time": [0.18333333333333332, 0.2],
         "xrsclass": ["C1.0", "M1.2"], "missing": [np.nan, np.nan],
     })
-    windows = pd.DataFrame(np.arange(576, dtype=float).reshape(2, 288), columns=cb.window_columns("Vx"))
+    windows = pd.DataFrame(np.arange(576, dtype=float).reshape(2, 288), columns=cb.window_columns("Xs"))
     return metadata, pd.concat([metadata, windows], axis=1)
 
 
@@ -132,9 +132,9 @@ def test_validation_accepts_reference_rounding_but_preserves_frozen_values(tmp_p
     metadata, frozen = baseline_fixture()
     frozen.loc[0, "Rise Time"] = 0.1833333333333333
     frozen["Label"] = ["NSEP", "SEP"]
-    path = tmp_path / "Vx.csv"
+    path = tmp_path / "Xs.csv"
     frozen.to_csv(path, index=False)
-    result = cb.load_baseline("Vx", path, metadata)
+    result = cb.load_baseline("Xs", path, metadata)
     assert result.loc[0, "Rise Time"] == 0.1833333333333333
     assert "Label" not in result
     assert len(result) == 2  # use supplied fixture metadata length
@@ -146,7 +146,7 @@ def test_published_energy_bucket_does_not_replace_binary_event_type(tmp_path, po
     frozen["Label"] = ["NSEP", positive_bucket]
     path = tmp_path / "published.csv"
     frozen.to_csv(path, index=False)
-    result = cb.load_baseline("Vx", path, metadata)
+    result = cb.load_baseline("Xs", path, metadata)
     assert result.event_type.tolist() == [0, 1]
     assert "Label" not in result
 
@@ -158,36 +158,61 @@ def test_auxiliary_bucket_rejects_unknown_or_negative_high_energy_label(tmp_path
     path = tmp_path / "published.csv"
     frozen.to_csv(path, index=False)
     with pytest.raises(ValueError, match="auxiliary baseline Label"):
-        cb.load_baseline("Vx", path, metadata)
+        cb.load_baseline("Xs", path, metadata)
 
 
 @pytest.mark.parametrize("column, value", [("Rise Time", 0.22), ("xrsclass", "X1.0"), ("missing", 1.0), ("event_type", 1)])
 def test_validation_rejects_changes_in_all_historical_metadata(tmp_path, column, value):
     metadata, frozen = baseline_fixture()
     frozen.loc[0, column] = value
-    path = tmp_path / "Vx.csv"
+    path = tmp_path / "Xs.csv"
     frozen.to_csv(path, index=False)
     with pytest.raises(ValueError, match="historical"):
-        cb.load_baseline("Vx", path, metadata)
+        cb.load_baseline("Xs", path, metadata)
 
 
 def test_fingerprint_hashes_every_field_and_ignores_integer_float_promotion():
     _, frozen = baseline_fixture()
-    expected = cb.baseline_fingerprint(frozen, "Vx")
+    expected = cb.baseline_fingerprint(frozen, "Xs")
     promoted = frozen.copy()
     promoted["event_type"] = promoted.event_type.astype(float)
-    assert cb.baseline_fingerprint(promoted, "Vx") == expected
-    for column, value in [("Rise Time", 0.22), ("xrsclass", "X1.0"), ("Vx_288", 999.0), ("missing", 1.0)]:
+    assert cb.baseline_fingerprint(promoted, "Xs") == expected
+    for column, value in [("Rise Time", 0.22), ("xrsclass", "X1.0"), ("Xs_288", 999.0), ("missing", 1.0)]:
         changed = frozen.copy()
         changed.loc[0, column] = value
-        assert cb.baseline_fingerprint(changed, "Vx") != expected
+        assert cb.baseline_fingerprint(changed, "Xs") != expected
 
 
 def test_fingerprint_survives_csv_roundtrip_and_object_numeric_promotion(tmp_path):
     _, frozen = baseline_fixture()
-    path = tmp_path / "Vx.csv"
+    path = tmp_path / "Xs.csv"
     frozen.to_csv(path, index=False)
     read = pd.read_csv(path, float_precision="round_trip")
-    assert cb.baseline_fingerprint(read, "Vx") == cb.baseline_fingerprint(frozen, "Vx")
+    assert cb.baseline_fingerprint(read, "Xs") == cb.baseline_fingerprint(frozen, "Xs")
     read["event_type"] = read.event_type.astype(object)
-    assert cb.baseline_fingerprint(read, "Vx") == cb.baseline_fingerprint(frozen, "Vx")
+    assert cb.baseline_fingerprint(read, "Xs") == cb.baseline_fingerprint(frozen, "Xs")
+
+
+def test_retired_predictors_and_solar_wind_metadata_are_excluded(tmp_path):
+    assert cb.FEATURES == ("Xs", "Xl", "P3", "P4", "P5", "P6", "P7")
+    assert set(cb.BASELINES) == set(cb.FROZEN_FEATURES)
+    assert set(cb.NEW_HISTORICAL_FEATURES).isdisjoint(cb.BASELINES)
+    metadata, frozen = baseline_fixture()
+    for name in cb.OMITTED_METADATA:
+        metadata[name] = [42., 43.]
+        frozen.insert(len(metadata.columns) - 1, name, [42., 43.])
+    # A historical catalog still carries the original fields as immutable input.
+    metadata_path = tmp_path / "catalog.csv"
+    metadata.to_csv(metadata_path, index=False)
+    original = metadata_path.read_bytes()
+    projected = cb.read_original_metadata(metadata_path)
+    assert not set(cb.OMITTED_METADATA).intersection(projected.columns)
+    path = tmp_path / "baseline.csv"
+    frozen.to_csv(path, index=False)
+    result = cb.load_baseline("Xs", path, metadata)
+    assert result.columns.tolist() == projected.columns.tolist() + cb.window_columns("Xs")
+    pd.testing.assert_frame_equal(result[cb.window_columns("Xs")], frozen[cb.window_columns("Xs")])
+    assert metadata_path.read_bytes() == original
+    for feature in ("Vx", "flow_speed", "proton_density", "T", "F"):
+        with pytest.raises(ValueError, match="Unknown"):
+            cb.window_columns(feature)

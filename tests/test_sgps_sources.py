@@ -112,6 +112,9 @@ def test_no_energy_extrapolation_zero_replacement_or_skipping_bad_adjacent_chann
 def test_l2_units_yaw_qc_and_advisory_uncertainty(tmp_path):
     frame, details = read_l2(_l2(tmp_path / "source.nc"), 18)
     for feature, target in TARGET_ENERGIES.items():
+        if target > ENERGY[-1]:
+            assert frame[feature].isna().all()  # no point-flux extrapolation to P7
+            continue
         assert frame[feature].iloc[0] == pytest.approx(target ** -2)
         assert frame[feature].iloc[2] == pytest.approx(10 * target ** -2)
         assert pd.isna(frame[feature].iloc[3])
@@ -158,6 +161,9 @@ def test_l1b_real_bridge_averages_valid_native_flux_with_flagged_nominal_energie
     frame, details = read_l1b(path, 16)
     assert len(frame) == 3
     for feature, target in TARGET_ENERGIES.items():
+        if target > ENERGY[-1]:
+            assert frame[feature].isna().all()  # no point-flux extrapolation to P7
+            continue
         assert frame[feature].iloc[0] == pytest.approx(target ** -2)
         assert frame[f"{feature}_advisory_fraction"].iloc[0] == 1
     assert pd.isna(frame.P4.iloc[1])
@@ -295,3 +301,12 @@ def test_native_daily_cache_preserves_spectra_and_omits_proxy_bands(tmp_path, mo
     reopened = SGPSStore(cache, progress=None, calibration_bank=bank)
     pd.testing.assert_frame_equal(reopened.native_range("2025-12-01", "2025-12-02"), day, check_exact=True)
     assert calls == observed_calls
+
+
+def test_p7_point_flux_is_not_extrapolated_beyond_measured_centers(tmp_path):
+    frame, _ = read_l2(_l2(tmp_path / "source.nc"), 18)
+    assert TARGET_ENERGIES["P7"] > ENERGY[-1]
+    assert frame.P7.isna().all()
+    assert frame.native_flux_12.notna().any()
+    # The calibrated legacy-response path consumes the measured spectrum;
+    # it must not use a silently extrapolated 433 MeV point-flux series.

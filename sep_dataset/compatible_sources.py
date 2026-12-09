@@ -1,4 +1,4 @@
-"""Measured sources for the ten original MEMPSEP predictors.
+"""Measured sources for the seven GOES predictors.
 
 The legacy GOES EPS/EPEAD P4/P5/P6 differential channels are deliberately
 unavailable after GOES-15 ceased operating. SGPS channels and integral proton
@@ -20,14 +20,12 @@ import pandas as pd
 import requests
 
 
-FEATURES = ("Vx", "flow_speed", "proton_density", "T", "F", "Xs", "Xl", "P4", "P5", "P6")
-OMNI_FEATURES = ("Vx", "flow_speed", "proton_density", "T", "F")
-PROTON_FEATURES = ("P4", "P5", "P6")
+from .compatible_baseline import FEATURES
+PROTON_FEATURES = ("P3", "P4", "P5", "P6", "P7")
 INTEGRAL_COLUMNS = ("GT5", "GT10", "GT30", "GT60", "GT100")
 LEGACY_END = pd.Timestamp("2020-03-05T00:00:00Z")
 NOAA_ARCHIVE = "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg"
 ISWA = "https://iswa.ccmc.gsfc.nasa.gov/hapi"
-CDAWEB = "https://cdaweb.gsfc.nasa.gov/hapi"
 CHANNEL_DOCUMENTATION = "https://www.ngdc.noaa.gov/stp/satellite/goes/datanotes.html"
 XRS_DOCUMENTATION = "https://www.ngdc.noaa.gov/stp/satellite/goes/doc/GOES_XRS_readme.pdf"
 
@@ -127,8 +125,11 @@ def parse_legacy_goes(text: str, kind: str, satellite: int = 15) -> pd.DataFrame
         values = _numeric(raw[column], -99999)
         values = values.mask(pd.to_numeric(raw[quality], errors="coerce") != 0)
         count = f"{stem}_NUM_PTS"
+        if kind == "protons" and count not in raw:
+            raise SourceDataError(f"NOAA GOES-{satellite} CSV missing {count}")
         if count in raw:
-            values = values.mask(pd.to_numeric(raw[count], errors="coerce") <= 0)
+            sample_count = pd.to_numeric(raw[count], errors="coerce")
+            values = values.mask(sample_count.isna() | (sample_count <= 0))
         result[feature] = values.mask(values < 0)
     result["source_satellite"] = f"GOES-{satellite}"
     result["source_product"] = "NOAA_EPEAD_P17EW_UNCOR_W" if kind == "protons" else "NOAA_EPEAD_CPFLUX_ZPGT_W"
@@ -167,12 +168,12 @@ class CompatibleSourceStore:
     def metadata(self, feature: str) -> dict:
         if feature not in FEATURES:
             raise KeyError(feature)
-        units = {"Vx": "km/s", "flow_speed": "km/s", "proton_density": "cm^-3", "T": "K", "F": "nT", "Xs": "W/m^2", "Xl": "W/m^2"}
+        units = {"Xs": "W/m^2", "Xl": "W/m^2"}
         if feature in PROTON_FEATURES:
-            bands = {"P4": [15, 40], "P5": [40, 80], "P6": [80, 165]}
+            bands = {"P3": [9, 15], "P4": [15, 40], "P5": [40, 80], "P6": [80, 165], "P7": [165, 500]}
             return {"feature": feature, "units": "protons/(cm^2 s sr MeV)",
                     "quantity": "uncorrected differential proton flux", "GOES8_12_reference_nominal_band_MeV": bands[feature],
-                    "GOES15_native_reported_energy_MeV": {"P4": 30.6, "P5": 63.1, "P6": 165.0}[feature],
+                    "GOES15_native_reported_energy_MeV": {"P3": 11.6, "P4": 30.6, "P5": 63.1, "P6": 165.0, "P7": 433.0}[feature],
                     "source": "NOAA GOES-15 EPEAD P17EW W-labelled detector", "instrument_response": "Native GOES-15 EPEAD channel; differs from older EPS energy response/calibration. The old nominal reference band is not an ideal rectangular response or an assertion of cross-satellite equivalence.",
                     "coverage_end_exclusive": LEGACY_END.isoformat(), "after_coverage": "outside_original_channel_coverage; NaN; no SGPS substitution",
                     "extension_eras": [{"start": "2014-01-01", "stop_exclusive": LEGACY_END.isoformat(), "product": "GOES-15 EPEAD P17EW uncorrected W-labelled detector", "status": "native_legacy_measurement_subject_to_QC"}, {"start": LEGACY_END.isoformat(), "stop_exclusive": None, "product": None, "status": "outside_original_channel_coverage"}],
@@ -183,13 +184,13 @@ class CompatibleSourceStore:
                     "source": "NASA ISWA GOES primary operational XRS", "native_cadence": "1min", "output_cadence": "5min trailing arithmetic mean of available valid minutes, right-labelled: (t-5min, t]", "bin_lookahead_minutes": 0,
                     "calibration": "Native archived operational values. GOES-8–15 SWPC scaling and GOES-R calibration differ; no assumed rescaling applied.",
                     "documentation": XRS_DOCUMENTATION}
-        return {"feature": feature, "units": units[feature], "source": "NASA CDAWeb OMNI_HRO2_5MIN", "parameter": feature, "cadence": "5min", "timing": "OMNI propagated to bow-shock nose; native reported timestamps retained", "bin_lookahead_minutes": 5}
+        raise KeyError(feature)
 
     info = metadata
 
     def range(self, feature: str, start: object, stop: object) -> pd.Series:
         self.metadata(feature)
-        group = "omni" if feature in OMNI_FEATURES else "xrs" if feature in ("Xs", "Xl") else "protons"
+        group = "xrs" if feature in ("Xs", "Xl") else "protons"
         frame = self._range(group, _utc(start), _utc(stop))
         result = frame[feature].copy()
         result.name = feature
@@ -202,7 +203,7 @@ class CompatibleSourceStore:
 
     def quality_range(self, feature: str, start: object, stop: object) -> pd.DataFrame:
         self.metadata(feature)
-        group = "omni" if feature in OMNI_FEATURES else "xrs" if feature in ("Xs", "Xl") else "protons"
+        group = "xrs" if feature in ("Xs", "Xl") else "protons"
         frame = self._range(group, _utc(start), _utc(stop))
         result = frame[["channel_status", "source_product", "source_satellite"]].copy()
         result["measurement_missing"] = frame[feature].isna()
@@ -234,6 +235,8 @@ class CompatibleSourceStore:
             self._record_keys.add(key)
 
     def _load_month(self, group: str, start: pd.Timestamp) -> pd.DataFrame:
+        if group not in ("xrs", "protons", "integral"):
+            raise KeyError(group)
         key = (group, start.strftime("%Y-%m"))
         if key in self._memory:
             self._memory.move_to_end(key)
@@ -252,6 +255,9 @@ class CompatibleSourceStore:
                 frame.index = pd.to_datetime(frame.index, utc=True)
                 if not frame.index.equals(_grid(start, stop)):
                     raise SourceDataError("Parsed cache has an incomplete or invalid time grid")
+                required = (PROTON_FEATURES if group == "protons" else INTEGRAL_COLUMNS if group == "integral" else ("Xs", "Xl"))
+                if not set(required).issubset(frame.columns):
+                    raise SourceDataError("Parsed cache lacks required channels; refreshing from native archive")
                 for record in saved["sources"]:
                     self._record(record)
                 cached = True
@@ -262,12 +268,7 @@ class CompatibleSourceStore:
             if self.progress:
                 self.progress(f"[SOURCE] {group} {key[1]}")
             self._captured_records = []
-            if group == "omni":
-                frame = self._hapi(CDAWEB, "OMNI_HRO2_5MIN", list(OMNI_FEATURES), start, stop)
-                frame["source_product"] = "OMNI_HRO2_5MIN"
-                frame["source_satellite"] = "OMNI multi-spacecraft"
-                frame["channel_status"] = "measured_omni"
-            elif group == "xrs":
+            if group == "xrs":
                 frame = self._hapi(ISWA, "goesp_xray_flux_P1M", ["Short_Wave", "Long_Wave", "satellite"], start - pd.Timedelta(minutes=5), stop)
                 satellite = frame["satellite"].fillna("unknown").resample("5min", closed="right", label="right").first()
                 frame = frame[["Short_Wave", "Long_Wave"]].resample("5min", closed="right", label="right").mean().rename(columns={"Short_Wave": "Xs", "Long_Wave": "Xl"})
@@ -389,8 +390,7 @@ class CompatibleSourceStore:
         for name in selected:
             if metadata[name].get("type") != "string":
                 frame[name] = _numeric(frame[name], metadata[name].get("fill"))
-                if dataset != "OMNI_HRO2_5MIN":
-                    frame[name] = frame[name].mask(frame[name] < 0)
+                frame[name] = frame[name].mask(frame[name] < 0)
         self._record(provenance)
         return frame
 

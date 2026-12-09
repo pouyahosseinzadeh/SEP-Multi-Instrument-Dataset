@@ -18,11 +18,11 @@ import numpy as np
 import pandas as pd
 
 
-FEATURES = ("Vx", "flow_speed", "proton_density", "T", "F", "Xs", "Xl", "P4", "P5", "P6")
+from .compatible_baseline import FEATURES
 MODELS = ("RandomForest", "TimeSeriesForest")
 DISPLAY_MODELS = {"RandomForest": "Random Forest", "TimeSeriesForest": "Time Series Forest"}
-ALLOWED_WORKFLOWS = ("repaired_ten_feature_release_v2",)
-VERSION = "univariate-purged-chronological-v2"
+ALLOWED_WORKFLOWS = ("repaired_goes_feature_release_v1", "repaired_ten_feature_release_v2")
+VERSION = "goes-univariate-purged-chronological-v1"
 PARTITIONS = ("train", "validation", "test")
 LABEL_POLICY = "All release rows with binary event_type labels enter the split audit. SEP is event_type == 1. No proton energy or peak-flux cutoff is applied."
 SUMMARY_METRICS = ("TSS", "HSS", "F1", "Precision", "Recall", "ROC_AUC", "AveragePrecision", "BalancedAccuracy")
@@ -301,12 +301,14 @@ def _estimators(n_estimators, n_jobs, random_state):
 
 
 def _load_inputs(root, features):
+    if not features or len(set(features)) != len(features) or any(feature not in FEATURES for feature in features):
+        raise ValueError("Choose distinct GOES features: Xs, Xl, P3, P4, P5, P6, P7")
     manifest_path = root / "dataset_manifest.json"
     if not manifest_path.is_file():
         raise ValueError("Benchmark requires a completed repaired dataset manifest")
     manifest = json.loads(manifest_path.read_text())
     if manifest.get("workflow") not in ALLOWED_WORKFLOWS:
-        raise ValueError("Benchmark requires the repaired ten-feature release; old cleaned files do not establish proton consistency")
+        raise ValueError("Benchmark requires the repaired GOES release; old cleaned files do not establish proton consistency")
     entries = {e["feature"]: e for e in manifest["feature_files"]}
     metadata_columns = manifest["metadata_columns"]
     metadata, sample_ids, canonical_ids = None, None, None
