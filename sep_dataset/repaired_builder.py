@@ -15,6 +15,7 @@ import shutil
 import numpy as np
 import pandas as pd
 
+from .compatible_baseline import assert_metadata_equal
 from . import cleaned_builder as cb
 from .compatible_builder import _atomic_csv, _atomic_json, file_sha256
 from .enhanced_builder import NATIVE_WORKFLOW, feature_columns
@@ -66,7 +67,7 @@ def _adapter_frame(adapter, entry, columns, rows, metadata, ids):
     feature = entry["feature"]
     if list(frame.columns) != columns + feature_columns(feature) or len(frame) != rows:
         raise ValueError("Repair adapter changed feature schema or row count: " + feature)
-    pd.testing.assert_frame_equal(metadata, frame[columns], check_dtype=False, check_exact=True)
+    assert_metadata_equal(metadata, frame[columns])
     needed = {"row_index", "sample_id", "point_status"}
     if not needed.issubset(quality) or len(quality) != rows or quality.row_index.tolist() != list(range(rows)):
         raise ValueError("Repair adapter quality rows are not aligned: " + feature)

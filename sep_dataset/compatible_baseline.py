@@ -229,3 +229,34 @@ def baseline_fingerprint(frame: pd.DataFrame, feature: str) -> str:
                     data = str(value).encode("utf-8")
                     digest.update(b"\1" + len(data).to_bytes(8, "little") + data)
     return digest.hexdigest()
+
+
+def assert_metadata_equal(left: pd.DataFrame, right: pd.DataFrame) -> None:
+    """Accept historical metadata CSV rounding while preserving strict identities.
+
+    Only floating measurement metadata before 2014 uses load_baseline's
+    relative tolerance. Labels, dates, identities, missingness, ordering and
+    all extension metadata remain exact. Predictor values are not accepted.
+    """
+    pd.testing.assert_index_equal(left.columns, right.columns, exact=True)
+    pd.testing.assert_index_equal(left.index, right.index, exact=True)
+    if not {"FlrOnset", "event_type"}.issubset(left):
+        raise ValueError("Metadata alignment requires FlrOnset and event_type")
+    if any(str(column).startswith(feature + "_") and str(column)[len(feature) + 1:].isdigit()
+           for column in left for feature in FEATURES):
+        raise ValueError("Metadata alignment cannot compare time-series values")
+    protected = {"FlrOnset", "event_type", "Unnamed: 0", "Unnamed:0", "sample_id",
+                 "canonical_flare_id", "noaa_active_region", "other_flare", "SEP_Server_Association"}
+    strict = [column for column in left if column in protected
+              or pd.api.types.is_integer_dtype(left[column])
+              or pd.api.types.is_integer_dtype(right[column])
+              or not pd.api.types.is_numeric_dtype(left[column])
+              or not pd.api.types.is_numeric_dtype(right[column])]
+    pd.testing.assert_frame_equal(left[strict], right[strict], check_dtype=False, check_exact=True)
+    pd.testing.assert_frame_equal(left.isna(), right.isna(), check_exact=True)
+    historical = pd.to_datetime(left["FlrOnset"], utc=True, format="mixed", errors="raise").lt(
+        pd.Timestamp("2014-01-01", tz="UTC"))
+    pd.testing.assert_frame_equal(left.loc[historical], right.loc[historical],
+                                  check_dtype=False, check_exact=False, rtol=1e-12, atol=0)
+    pd.testing.assert_frame_equal(left.loc[~historical], right.loc[~historical],
+                                  check_dtype=False, check_exact=True)

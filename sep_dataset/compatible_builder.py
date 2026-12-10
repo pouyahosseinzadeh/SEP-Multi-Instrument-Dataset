@@ -11,6 +11,7 @@ import re
 import numpy as np
 import pandas as pd
 
+from .compatible_baseline import assert_metadata_equal
 from .compatible_baseline import (FEATURES, STEPS, BASELINES, baseline_fingerprint,
                                   load_baseline, locate_baseline, read_original_metadata,
                                   window_columns)
@@ -363,6 +364,7 @@ def build_compatible_dataset(*, end_date: str = "2025-12-31", extension_start: s
                     "created_utc": datetime.now(timezone.utc).isoformat(), "config": config,
                     "historical_rows": len(metadata), "extension_rows": len(extension),
                     "total_rows_per_feature": len(metadata) + len(extension),
+                    "metadata_columns": list(metadata.columns),
                     "labels": {"method_url": METHOD_URL, "association_rule": ASSOCIATION_RULE,
                                "excluded_label_rows": label_record["excluded_label_rows"],
                                "status_counts": label_record["status_counts"], "source_records": label_record["sources"],
@@ -424,7 +426,7 @@ def validate_dataset(dataset_dir: str | Path) -> dict:
         if aligned is None:
             aligned = current
         else:
-            pd.testing.assert_frame_equal(aligned, current, check_dtype=False, check_exact=True)
+            assert_metadata_equal(aligned, current)
         if not frame.event_type.isin([0, 1]).all():
             raise ValueError(f"Unknown SEP/NSEP labels: {path}")
         values = frame[window_columns(feature)].to_numpy(dtype=float)

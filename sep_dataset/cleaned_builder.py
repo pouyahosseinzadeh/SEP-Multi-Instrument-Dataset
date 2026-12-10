@@ -15,6 +15,7 @@ import shutil
 import numpy as np
 import pandas as pd
 
+from .compatible_baseline import assert_metadata_equal
 from .compatible_builder import MISSING, STEPS, _atomic_csv, _atomic_json, file_sha256
 from .enhanced_builder import feature_columns
 from .compatible_baseline import FEATURES, OMITTED_METADATA
@@ -258,7 +259,7 @@ def clean_dataset(dataset_dir="data/processed/enhanced_1998_2025", *, outdir="da
         if metadata is None:
             metadata, ids = frame[columns].copy(), q.sample_id.copy()
         else:
-            pd.testing.assert_frame_equal(metadata, frame[columns], check_dtype=False, check_exact=True)
+            assert_metadata_equal(metadata, frame[columns])
             if not ids.equals(q.sample_id):
                 raise ValueError(f"Input sample identifiers differ across files: {feature}")
         values, source_fill = sanitize_values(frame[feature_columns(feature)].to_numpy(dtype=float), feature)

@@ -10,6 +10,16 @@ P3/P7 historical windows are acquired from NOAA monthly EPS/EPEAD products. Old 
 
 Historical channel responses differ between spacecraft. Product reference energies and older nominal bands describe their products, not a claim of uniform rectangular energy response across the entire record.
 
+Historical source CSVs and the metadata-only catalog can differ in the final
+decimal digits of scalar measurement metadata. Cross-file alignment permits
+the same relative tolerance as the historical loader (1e-12, with zero
+absolute tolerance) only for those historical floating fields. Labels,
+identifiers, dates, missingness, row order and extension metadata are checked
+exactly. This comparison does not rewrite source files or relax checks on the
+288 predictor values. Older acquisition manifests that omitted the metadata
+column list are read using their validated CSV header, allowing existing
+collected work to resume.
+
 ## Proton continuation
 
 Legacy and modern proton channel numbers are not interchangeable. The modern stage retains the full native SGPS spectrum and instrument/source identifiers. `proton_calibration.py` fits a nonnegative response with background offset for each legacy output P3–P7. For P3, the input selection includes the native 6.5–12 MeV band that overlaps the legacy response, even when its reported energy coordinate is below the legacy nominal lower boundary.

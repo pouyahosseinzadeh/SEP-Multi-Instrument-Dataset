@@ -11,6 +11,7 @@ import shutil
 import numpy as np
 import pandas as pd
 
+from .compatible_baseline import assert_metadata_equal
 from .compatible_baseline import FEATURES as LEGACY_FEATURES
 from .compatible_builder import (MISSING, STEPS, _atomic_csv, _atomic_json,
                                  file_sha256, validate_dataset, window_index)
@@ -281,7 +282,12 @@ def enhance_dataset(legacy_dir: str | Path = "data/processed/compatible_1998_202
     if list(entries) != list(LEGACY_FEATURES):
         raise ValueError("The input must be a complete seven-feature GOES build")
     source = legacy_dir / entries[LEGACY_FEATURES[0]]["filename"]
-    columns = original_manifest["metadata_columns"]
+    header = pd.read_csv(source, nrows=0).columns.tolist()
+    # The first seven-feature release omitted metadata_columns from compatible
+    # manifests. Recover it from the validated file without rewriting inputs.
+    columns = original_manifest.get("metadata_columns", header[:-STEPS])
+    if not isinstance(columns, list) or header != columns + feature_columns(LEGACY_FEATURES[0]):
+        raise ValueError("Compatible manifest metadata does not match its feature file header")
     metadata = pd.read_csv(source, usecols=columns, float_precision="round_trip", low_memory=False)
     if len(set(columns)) != len(columns) or not {"FlrOnset", "event_type", "noaa_active_region"}.issubset(metadata):
         raise ValueError("Expected declared GOES sample metadata")
@@ -382,7 +388,7 @@ def enhance_dataset(legacy_dir: str | Path = "data/processed/compatible_1998_202
                     del result
                     source_metadata, sources = magnetic_store.metadata(feature), list(magnetic_store.source_records)
                 restored = pd.read_csv(target, float_precision="round_trip", low_memory=False)
-                pd.testing.assert_frame_equal(metadata, restored[columns], check_exact=True, check_dtype=False)
+                assert_metadata_equal(metadata, restored[columns])
                 if list(restored.columns) != columns + feature_columns(feature):
                     raise AssertionError(f"Wrong GOES export layout: {feature}")
                 del restored
@@ -478,7 +484,7 @@ def validate_enhanced_dataset(dataset_dir: str | Path) -> dict:
         if metadata is None:
             metadata = frame[cols]
         else:
-            pd.testing.assert_frame_equal(metadata, frame[cols], check_exact=True, check_dtype=False)
+            assert_metadata_equal(metadata, frame[cols])
         if native_ten_only and feature in PROTON_FEATURES:
             expected = {f"continuation_audit/native_sgps_{month}.{ext}"
                         for month, _ in _native_windows(metadata) for ext in ("csv.gz", "json")}

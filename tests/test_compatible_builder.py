@@ -37,6 +37,10 @@ def _metadata():
         **{f"original_meta_{i}": [float(i), float(i + 1)] for i in range(37)},
     })
     frame["original_meta_0"] = ["unchanged historical A", "unchanged historical B"]
+    frame = frame.rename(columns={"original_meta_1": "Rise Time", "original_meta_2": "Fe Lo", "original_meta_3": "noaa_active_region"})
+    frame["Rise Time"] = [0.18333333333333332, 0.1]
+    frame["Fe Lo"] = [1e-4, 2e-4]
+    frame["noaa_active_region"] = [8105., 11944.]
     assert len(frame.columns) == 45
     return frame
 
@@ -195,13 +199,17 @@ def test_config_retains_inclusive_end_and_rejects_unsupported_dates():
         builder._config("2014-1-1", "2025-12-31")
 
 
-def test_full_seven_feature_build_resume_integrity_and_legacy_date_formats(tmp_path, monkeypatch):
+@pytest.mark.parametrize("historical_roundtrip,metadata_key_missing", [(False, False), (True, False), (True, True)])
+def test_full_seven_feature_build_resume_integrity_and_legacy_date_formats(tmp_path, monkeypatch, historical_roundtrip, metadata_key_missing):
     metadata = _metadata()
     baseline_dir, outdir = tmp_path / "baselines", tmp_path / "output"
     baseline_dir.mkdir()
     expected = {}
     for feature in FROZEN_FEATURES:
         expected[feature] = _baseline(feature, metadata)
+        if historical_roundtrip:
+            expected[feature].loc[0, "Rise Time"] = 0.1833333333333333
+            expected[feature].loc[0, "Fe Lo"] *= 1 + 3e-14
         expected[feature].to_csv(baseline_dir / f"1998_2013_MEMSEP_dataset_with_{feature}_filled.csv", index=False)
     labels = pd.concat([metadata.iloc[[0]], metadata.iloc[[1]]], ignore_index=True)
     for name in ("FlrOnset", "Flrmaxtime", "Flrendtime", "start_time", "peak_time", "end_time"):
@@ -227,10 +235,12 @@ def test_full_seven_feature_build_resume_integrity_and_legacy_date_formats(tmp_p
     monkeypatch.setattr(builder, "fetch_goes_flares", lambda *args: labels.copy())
     monkeypatch.setattr(builder, "label_flare_events", label_flare_events)
     monkeypatch.setattr(builder, "_build_feature", tracked_build)
-    kwargs = dict(outdir=outdir, cache_dir=tmp_path / "cache", baseline_dir=baseline_dir)
+    kwargs = dict(outdir=outdir, cache_dir=tmp_path / "cache", baseline_dir=baseline_dir,
+                  raw_extension=historical_roundtrip)
     manifest = builder.build_compatible_dataset(**kwargs)
     assert manifest["total_rows_per_feature"] == 4
     assert manifest["config"]["version"] == builder.VERSION
+    assert manifest["metadata_columns"] == list(metadata.columns)
     assert calls["features"] == list(FEATURES)
     assert builder.validate_dataset(outdir)["valid"]
     for feature in FEATURES:
@@ -251,7 +261,16 @@ def test_full_seven_feature_build_resume_integrity_and_legacy_date_formats(tmp_p
             assert q.point_status.iloc[:2].str.fullmatch("[OG]{288}").all()
             assert q.origin.iloc[:2].eq("historical_native").all()
         assert q.causality_mask.iloc[2].startswith("0" * 287)
-    builder.build_compatible_dataset(**kwargs)
+    source_snapshot = {str(p.relative_to(outdir)): builder.file_sha256(p) for p in outdir.rglob("*") if p.is_file()}
+    if historical_roundtrip:
+        with monkeypatch.context() as resume:
+            resume.setattr(builder, "locate_baseline", lambda *args: pytest.fail("Resume must reuse completed historical files"))
+            resume.setattr(builder, "_collect_historical_feature", lambda *args: pytest.fail("Resume must not recollect P3/P7"))
+            resume.setattr(builder, "fetch_goes_flares", lambda *args: pytest.fail("Resume must not fetch labels again"))
+            builder.build_compatible_dataset(**kwargs)
+        assert source_snapshot == {str(p.relative_to(outdir)): builder.file_sha256(p) for p in outdir.rglob("*") if p.is_file()}
+    else:
+        builder.build_compatible_dataset(**kwargs)
     assert calls["labels"] == 1
     assert calls["features"] == list(FEATURES)
     target = outdir / "1998_2025_MEMSEP_dataset_with_Xs_filled.csv"
@@ -261,3 +280,40 @@ def test_full_seven_feature_build_resume_integrity_and_legacy_date_formats(tmp_p
     builder.build_compatible_dataset(**kwargs)
     assert calls["features"] == list(FEATURES) + ["Xs"]
     assert builder.validate_dataset(outdir)["valid"]
+
+    if historical_roundtrip:
+        from sep_dataset import enhanced_builder as native_builder, repaired_builder
+        from test_enhanced_builder import FakeNative, bank_file, _model
+        from test_repaired_builder import Adapter
+
+        # Deployed compatible manifests omitted this field. Resuming them must
+        # infer the validated header without rewriting downloaded source CSVs.
+        existing_manifest_path = outdir / "dataset_manifest.json"
+        existing_manifest = json.loads(existing_manifest_path.read_text())
+        if metadata_key_missing:
+            existing_manifest.pop("metadata_columns")
+            existing_manifest_path.write_text(json.dumps(existing_manifest))
+        deployed_snapshot = {str(p.relative_to(outdir)): builder.file_sha256(p) for p in outdir.rglob("*") if p.is_file()}
+        native, final = tmp_path / "native", tmp_path / "final"
+        store = FakeNative()
+        bank = bank_file(tmp_path)
+        native_builder.enhance_dataset(outdir, outdir=native, sgps_store=store, calibration_bank=bank)
+        assert native_builder.validate_enhanced_dataset(native)["valid"]
+        assert deployed_snapshot == {str(p.relative_to(outdir)): builder.file_sha256(p) for p in outdir.rglob("*") if p.is_file()}
+        collected_days = store.days.copy()
+        native_builder.enhance_dataset(outdir, outdir=native, sgps_store=store, calibration_bank=bank)
+        assert store.days == collected_days
+        native_snapshot = {str(p.relative_to(native)): builder.file_sha256(p) for p in native.rglob("*") if p.is_file()}
+        result = repaired_builder.repair_dataset(native, outdir=final, source_adapter=Adapter(native, _model()))
+        assert result["total_rows_per_feature"] == 3
+        assert repaired_builder.validate_repaired_dataset(final)["valid"]
+        assert native_snapshot == {str(p.relative_to(native)): builder.file_sha256(p) for p in native.rglob("*") if p.is_file()}
+        canonical = None
+        for feature in FEATURES:
+            exported = pd.read_csv(final / f"1998_2025_MEMSEP_dataset_with_{feature}_filled.csv", float_precision="round_trip")
+            if canonical is None:
+                canonical = exported[list(metadata.columns)]
+            else:
+                pd.testing.assert_frame_equal(canonical, exported[list(metadata.columns)], check_dtype=False, check_exact=True)
+            if feature in FROZEN_FEATURES:
+                np.testing.assert_array_equal(exported[window_columns(feature)].iloc[:2].to_numpy(), expected[feature][window_columns(feature)].to_numpy())
