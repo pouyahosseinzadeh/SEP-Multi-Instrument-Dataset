@@ -27,8 +27,8 @@ FEATURE_LABELS = {
     "Xs": "Short-wave X-ray flux", "Xl": "Long-wave X-ray flux",
     **{feature: f"{feature} proton flux" for feature in PROTON_FEATURES},
 }
-UNITS = {"Xs": "W/m$^2$", "Xl": "W/m$^2$",
-         **{feature: "protons/(cm$^2$ s sr MeV)" for feature in PROTON_FEATURES}}
+UNITS = {"Xs": "W m$^{-2}$", "Xl": "W m$^{-2}$",
+         **{feature: "cm$^{-2}$ s$^{-1}$ sr$^{-1}$ MeV$^{-1}$" for feature in PROTON_FEATURES}}
 REPAIRED_WORKFLOWS = ("repaired_goes_feature_release_v1", "repaired_ten_feature_release_v2")
 # The four original cuts match the notebook and exported summary tables.
 # The added >5 MeV display group requires a peak flux of at least 5 pfu.
@@ -171,6 +171,8 @@ def _pyplot():
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from .figure_style import apply_publication_style
+    apply_publication_style(plt)
     return plt
 
 
@@ -187,15 +189,15 @@ def _save(fig, base: Path, plt, artifacts: list) -> None:
 def _plot_profile(stats: pd.DataFrame, feature: str, band: int, outdir: Path, plt, artifacts: list) -> None:
     x = stats["hours_before_aligned_flare"].to_numpy()
     fig, ax = plt.subplots(figsize=(9, 5))
-    for group, color, label in (("sep", "#d94b4b", "SEP"), ("nsep", "#60758a", "NSEP")):
+    for group, color, label in (("sep", "#d94b4b", "SEP >{} MeV".format(band)), ("nsep", "#60758a", "NSEP")):
         mean = stats[group + "_mean"].to_numpy()
         ci = stats[group + "_ci95_halfwidth"].to_numpy()
         ax.plot(x, mean, color=color, lw=1.7, label="{} (n={})".format(label, int(stats[group + "_n"].max())))
         ax.fill_between(x, mean-ci, mean+ci, color=color, alpha=0.22)
     ax.set(xlim=(24, 0), xlabel="Hours before flare onset", ylabel="{} ({})".format(FEATURE_LABELS[feature], UNITS[feature]),
-           title="{}: >{} MeV cohort".format(DISPLAY_NAMES[feature], band))
+           title="{}: >{} MeV SEP cohort".format(DISPLAY_NAMES[feature], band))
     ax.grid(alpha=0.25)
-    ax.legend(fontsize=8, frameon=False, loc="best")
+    ax.legend(frameon=False, loc="best")
     _save(fig, outdir / "curves_{}_gt{}".format(DISPLAY_NAMES[feature], band), plt, artifacts)
 
 
@@ -214,11 +216,15 @@ def _plot_examples(frame: pd.DataFrame, values: np.ndarray, sep_mask: np.ndarray
             continue
         row = int(extended[0] if len(extended) else candidates[0])
         ax.plot(x, values[row], color=color, lw=1.4)
-        ax.set(ylabel="{} ({})".format(FEATURE_LABELS[feature], UNITS[feature]), title="{}: {}".format(name, frame.iloc[row]["FlrOnset"]))
+        class_label = "SEP >{} MeV".format(band) if name == "SEP" else "NSEP"
+        onset_label = dates.iloc[row].strftime("%d %b %Y, %H:%M:%S UTC")
+        ax.set(ylabel="{} ({})".format(FEATURE_LABELS[feature], UNITS[feature]),
+               title="{}: {}".format(class_label, onset_label))
         ax.grid(alpha=0.25)
         rows.append({"feature": feature, "energy_mev": band, "class": name, "dataset_row_index": row,
                      "FlrOnset": frame.iloc[row]["FlrOnset"], "selection": "first complete post-2013 row, or first complete baseline row if unavailable"})
     axes[-1].set(xlim=(24, 0), xlabel="Hours before flare onset")
+    fig.suptitle("{}: 24-hour examples".format(DISPLAY_NAMES[feature]))
     pd.DataFrame(rows).to_csv(outdir / (DISPLAY_NAMES[feature] + "_example_windows.csv"), index=False)
     _save(fig, outdir / "{}_sample24h_gt{}_MeV".format(DISPLAY_NAMES[feature], band), plt, artifacts)
 
@@ -247,7 +253,7 @@ def _plot_pca(pca: dict, labels: np.ndarray, metadata: pd.DataFrame, feature: st
     ax.bar(np.arange(1, len(variance)+1), variance, color="#53848e", label="Individual")
     ax.plot(np.arange(1, len(variance)+1), np.cumsum(variance), "o-", color="#b36b28", label="Cumulative")
     ax.set(xlabel="Principal component", ylabel="Explained variance ratio", ylim=(0, 1.03),
-           title="{}: PCA variance, >{} MeV".format(name, band))
+           title="{}: PCA variance (>{} MeV SEP cohort)".format(name, band))
     ax.legend(frameon=False)
     _save(fig, outdir / (name + "_pca_scree"), plt, artifacts)
     if len(variance) >= 2:
@@ -257,12 +263,12 @@ def _plot_pca(pca: dict, labels: np.ndarray, metadata: pd.DataFrame, feature: st
             ax.scatter(pca["scores"][select, 0], pca["scores"][select, 1], s=13, alpha=0.6,
                        c=color, linewidths=0, rasterized=True, label="{} (n={})".format(title, int(select.sum())))
         ax.set(xlabel="PC1 ({:.2%})".format(variance[0]), ylabel="PC2 ({:.2%})".format(variance[1]),
-               title="{}: PCA, >{} MeV".format(name, band))
+               title="{}: PCA (>{} MeV SEP cohort)".format(name, band))
         ax.legend(frameon=False)
         _save(fig, outdir / (name + "_pca_scatter_pc1_pc2"), plt, artifacts)
     fig, ax = plt.subplots(figsize=(10, 4.5))
     im = ax.imshow(pca["components"], aspect="auto", cmap="coolwarm", extent=[24, 0, len(variance)+0.5, 0.5])
-    ax.set(xlabel="Hours before flare onset", ylabel="Principal component", title=name + ": PCA component weights")
+    ax.set(xlabel="Hours before flare onset", ylabel="Principal component", title="{}: PCA component weights (>{} MeV SEP cohort)".format(name, band))
     fig.colorbar(im, ax=ax, label="Component weight")
     _save(fig, outdir / (name + "_pca_loadings_heatmap"), plt, artifacts)
 
@@ -277,7 +283,7 @@ def _plot_difference_heatmap(effect_tables: Dict[str, pd.DataFrame], band: int, 
     im = ax.imshow(normalized, aspect="auto", origin="lower", cmap="coolwarm", extent=[24, 0, 0, len(names)], vmin=-2.5, vmax=2.5)
     ax.set(yticks=np.arange(len(names))+0.5, yticklabels=[DISPLAY_NAMES[n] for n in names],
            xlabel="Hours before flare onset",
-           title="SEP − NSEP mean profiles: >{} MeV".format(band))
+           title="Mean profile differences: SEP >{} MeV − NSEP".format(band))
     fig.colorbar(im, ax=ax, label="Mean difference (within-feature z score)")
     # Historical filename retained for comparison with the original project.
     _save(fig, outdir / "effectsize_heatmap_rownorm_gt{}".format(band), plt, artifacts)
@@ -294,12 +300,13 @@ def _plot_counts(frame: pd.DataFrame, outdir: Path, plt, artifacts: list) -> Non
     counts.to_csv(outdir / "label_counts_by_year.csv")
     fig, ax = plt.subplots(figsize=(13, 4.5))
     counts.plot.bar(stacked=True, ax=ax, color=["#7c8d9f", "#d94b4b"], width=0.8)
-    ax.set(xlabel="Flare year", ylabel="Flare samples", title="SEP and NSEP samples by year")
+    ax.set(xlabel="Year", ylabel="Samples", title="Annual sample counts")
     ax.legend(title=None, frameon=False)
     _save(fig, outdir / "label_counts_by_year", plt, artifacts)
 
 
-def _quality_report(dataset_dir: Path, summaries: list, outdir: Path, plt, artifacts: list) -> dict:
+def _quality_report(dataset_dir: Path, summaries: list, outdir: Path, plt, artifacts: list,
+                    metadata: pd.DataFrame | None = None) -> dict:
     """Do not infer before-interpolation missingness from filled datasets."""
     after = pd.DataFrame(summaries)
     before_path = dataset_dir / "quality_summary.csv"
@@ -311,6 +318,9 @@ def _quality_report(dataset_dir: Path, summaries: list, outdir: Path, plt, artif
             quality = after.merge(before, on="feature", how="left", suffixes=("_measured", ""))
             prefill_available = bool("missing_fraction_before" in quality and pd.to_numeric(quality["missing_fraction_before"], errors="coerce").notna().any())
     audit_rows, origin_rows = [], []
+    origin_years = {}
+    calendar_years = (pd.to_datetime(metadata["FlrOnset"], utc=True, format="mixed").dt.year
+                      if metadata is not None and "FlrOnset" in metadata else None)
     cleaning_available = False
     for feature in after["feature"]:
         path = dataset_dir / "quality" / (feature + "_quality.csv")
@@ -342,6 +352,8 @@ def _quality_report(dataset_dir: Path, summaries: list, outdir: Path, plt, artif
         if "origin" in audit:
             for origin in audit["origin"].dropna().unique():
                 group = audit["origin"].eq(origin)
+                if calendar_years is not None and len(calendar_years) == len(audit):
+                    origin_years.setdefault(origin, set()).update(calendar_years[group.to_numpy()].dropna().astype(int))
                 supported_known = group & known & ~unavailable
                 origin_rows.append({"feature": feature, "origin": origin, "rows": int(group.sum()),
                                     "prefill_rows_with_audit": int((group & known).sum()),
@@ -354,19 +366,18 @@ def _quality_report(dataset_dir: Path, summaries: list, outdir: Path, plt, artif
     fig, ax = plt.subplots(figsize=(10, 5))
     y = np.arange(len(quality))
     if cleaning_available:
-        ax.barh(y-0.15, quality["missing_fraction_before_offline_cleaning_retained_rows"], height=0.3, label="Before offline filling (retained rows)", color="#c28b4c")
-        ax.barh(y+0.15, quality["missing_fraction_after_measured"] if "missing_fraction_after_measured" in quality else quality["missing_fraction_after"], height=0.3, label="After offline filling", color="#548f72")
+        ax.barh(y-0.15, quality["missing_fraction_before_offline_cleaning_retained_rows"], height=0.3, label="Before gap filling", color="#c28b4c")
+        ax.barh(y+0.15, quality["missing_fraction_after_measured"] if "missing_fraction_after_measured" in quality else quality["missing_fraction_after"], height=0.3, label="After gap filling", color="#548f72")
         ax.legend(frameon=False)
     elif prefill_available:
         audited_only = "prefill_rows_without_audit" in quality and quality["prefill_rows_without_audit"].fillna(0).gt(0).any()
         before_values = quality["audited_missing_fraction_before"] if audited_only else quality["missing_fraction_before"]
-        ax.barh(y-0.15, before_values, height=0.3, label="Before filling{}".format(" (audited rows only)" if audited_only else ""), color="#c28b4c")
-        ax.barh(y+0.15, quality["missing_fraction_after_measured"] if "missing_fraction_after_measured" in quality else quality["missing_fraction_after"], height=0.3, label="After filling", color="#548f72")
+        ax.barh(y-0.15, before_values, height=0.3, label="Before gap filling", color="#c28b4c")
+        ax.barh(y+0.15, quality["missing_fraction_after_measured"] if "missing_fraction_after_measured" in quality else quality["missing_fraction_after"], height=0.3, label="After gap filling", color="#548f72")
         ax.legend(frameon=False)
     else:
         ax.barh(y, quality["missing_fraction_after"], color="#548f72")
-    ax.set(yticks=y, yticklabels=quality["feature"], xlim=(0, 1), xlabel="Fraction of time-series cells missing",
-           title="Feature missingness{}".format(" before and after offline filling (retained cohort)" if cleaning_available else " before and after filling" if prefill_available else " after filling (prefill audit unavailable)"))
+    ax.set(yticks=y, yticklabels=quality["feature"], xlim=(0, 1), xlabel="Fraction of missing values", title="Feature missingness")
     _save(fig, outdir / "feature_missingness", plt, artifacts)
     if origin_rows:
         by_origin = pd.DataFrame(origin_rows)
@@ -374,9 +385,29 @@ def _quality_report(dataset_dir: Path, summaries: list, outdir: Path, plt, artif
         pivot = by_origin.pivot(index="feature", columns="origin", values="structurally_unavailable_windows")
         fig, ax = plt.subplots(figsize=(11, 5))
         pivot.plot.bar(ax=ax)
-        ax.set(xlabel="Feature", ylabel="Windows with structurally unavailable channels",
-               title="Channel availability by preserved baseline and extension")
-        ax.legend(title="Row origin", frameon=False)
+        display_origins = {}
+        for origin in pivot.columns:
+            years = sorted(origin_years.get(origin, ()))
+            if years:
+                display_origins[origin] = str(years[0]) if years[0] == years[-1] else "{}–{}".format(years[0], years[-1])
+            elif origin in ("baseline", "baseline_frozen", "historical_native"):
+                display_origins[origin] = "1998–2013"
+            elif origin == "extension":
+                display_origins[origin] = "2014–2025"
+            else:
+                display_origins[origin] = str(origin).replace("_", " ")
+        duplicate_periods = {period for period in display_origins.values()
+                             if list(display_origins.values()).count(period) > 1}
+        qualifiers = {"baseline": "published", "baseline_frozen": "published", "historical_native": "collected"}
+        handles, labels = ax.get_legend_handles_labels()
+        labels = [display_origins.get(origin, origin) +
+                  (" ({})".format(qualifiers.get(origin, str(origin).replace("_", " ")))
+                   if display_origins.get(origin) in duplicate_periods else "") for origin in labels]
+        ax.set(xlabel="Feature", ylabel="Structurally unavailable windows", title="Channel availability by period")
+        ax.set_ylim(0, max(1., ax.get_ylim()[1]))
+        from matplotlib.ticker import MaxNLocator
+        ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+        ax.legend(handles, labels, title="Period", frameon=False)
         _save(fig, outdir / "structural_channel_availability", plt, artifacts)
     return {"prefill_quality_available": prefill_available, "offline_cleaning_audit_available": cleaning_available, "source": str(before_path) if before_path.exists() else None,
             "per_sample_audit_features": [row["feature"] for row in audit_rows],
@@ -416,10 +447,10 @@ def _run_tsne(values: np.ndarray, labels: np.ndarray, metadata: pd.DataFrame, fe
                 table[column] = row_audit[column].reindex(table["dataset_row_index"]).to_numpy()
     table.to_csv(outdir / (DISPLAY_NAMES[feature] + "_tsne_coordinates.csv"), index=False)
     fig, ax = plt.subplots(figsize=(7, 5))
-    for label, color, title in ((0, "#7c8d9f", "NSEP"), (1, "#d94b4b", "SEP")):
+    for label, color, title in ((0, "#7c8d9f", "NSEP"), (1, "#d94b4b", "SEP >{} MeV".format(band))):
         mask = labels[valid] == label
-        ax.scatter(embedding[mask, 0], embedding[mask, 1], s=12, alpha=0.65, c=color, linewidths=0, label="{} n={}".format(title, int(mask.sum())), rasterized=True)
-    ax.set(xlabel="t-SNE 1", ylabel="t-SNE 2", title="{}: t-SNE, >{} MeV{}".format(DISPLAY_NAMES[feature], band, " (subset)" if len(valid) < len(values) else ""))
+        ax.scatter(embedding[mask, 0], embedding[mask, 1], s=12, alpha=0.65, c=color, linewidths=0, label="{} (n={})".format(title, int(mask.sum())), rasterized=True)
+    ax.set(xlabel="t-SNE 1", ylabel="t-SNE 2", title="{}: t-SNE (>{} MeV SEP cohort)".format(DISPLAY_NAMES[feature], band))
     ax.legend(frameon=False)
     _save(fig, outdir / (DISPLAY_NAMES[feature] + "_tsne_2d"), plt, artifacts)
     return {"status": "complete", "plotted_samples": len(valid), "input_samples": len(values), "random_state": random_state,
@@ -599,7 +630,7 @@ def run_compatible_figures(dataset_dir, outdir, bands: Sequence[int] = (5, 10, 3
         fig, ax = plt.subplots(figsize=(14, 5))
         im = ax.imshow(matrix.to_numpy(), aspect="auto", vmin=0, vmax=1, cmap="YlGnBu")
         ax.set(yticks=np.arange(len(matrix)), yticklabels=matrix.index, xticks=np.arange(len(matrix.columns)),
-               xticklabels=matrix.columns.astype(str), xlabel="Flare year", title="Feature availability by year")
+               xticklabels=matrix.columns.astype(str), xlabel="Year", title="Feature availability by year")
         ax.tick_params(axis="x", rotation=90)
         fig.colorbar(im, ax=ax, label="Fraction of time-series values available")
         _save(fig, outdir / "feature_availability_by_year", plt, artifacts)
@@ -608,9 +639,9 @@ def run_compatible_figures(dataset_dir, outdir, bands: Sequence[int] = (5, 10, 3
         first = counts[counts["feature"].eq(features[0])].set_index("energy_mev")[["SEP", "NSEP"]]
         first.plot.bar(ax=ax, color=["#d94b4b", "#7c8d9f"])
         ax.set_yscale("symlog", linthresh=10)
-        ax.set(xlabel="Integral proton energy threshold (MeV)", ylabel="Flare samples (symmetric log scale)", title="Sample counts by energy threshold")
+        ax.set(xlabel="Integral proton energy threshold (MeV)", ylabel="Samples", title="Sample counts by energy threshold")
     _save(fig, outdir / "sample_counts_by_energy", plt, artifacts)
-    manifest["quality"] = _quality_report(dataset_dir, quality_rows, outdir, plt, artifacts)
+    manifest["quality"] = _quality_report(dataset_dir, quality_rows, outdir, plt, artifacts, metadata=reference_metadata)
     if not manifest["quality"]["prefill_quality_available"]:
         manifest["warnings"].append("No prefill audit summary was available; missingness figure reports after filling only.")
     manifest["figure_files"] = artifacts

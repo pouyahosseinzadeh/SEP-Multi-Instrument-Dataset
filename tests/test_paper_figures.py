@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import numpy as np
@@ -126,17 +127,47 @@ class PaperFigureTests(unittest.TestCase):
             self.assertIn("n_pairwise", eras.columns)
 
     def test_complete_diagnostics_export_methods_counts_and_all_figures(self):
+        from sep_dataset import paper_figures
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for feature in FEATURES:
                 self._dataset(root, feature)
             out = root/"figures"
-            result = run_paper_figures(root, out)
+            artist_text, status_legend = [], []
+            original_save = paper_figures._save
+
+            def inspect_and_save(fig, base, plt, artifacts):
+                for ax in fig.axes:
+                    artist_text.extend([ax.get_title(), ax.get_xlabel(), ax.get_ylabel()])
+                    if ax.get_legend() is not None:
+                        labels = [item.get_text() for item in ax.get_legend().get_texts()]
+                        artist_text.extend(labels)
+                        if base.name == "point_method_fractions":
+                            status_legend.extend(labels)
+                return original_save(fig, base, plt, artifacts)
+
+            with patch.object(paper_figures, "_save", side_effect=inspect_and_save):
+                result = run_paper_figures(root, out)
             self.assertEqual(len(result["figure_files"]), 26)
             self.assertTrue(all(Path(path).is_file() for path in result["figure_files"]))
             manifest = json.loads(Path(result["manifest"]).read_text())
             self.assertEqual(manifest["sample_windows"], 12)
             self.assertIn("log10", manifest["transforms"]["Xs"])
+            # Processing definitions remain in machine-readable methods rather
+            # than leaking revision/audit vocabulary into publication figures.
+            figure_text = "\n".join(artist_text).lower()
+            for development_term in ("saved", "offline", "audited", "retained", "revision",
+                                     "_published", "_extension", "native units"):
+                self.assertNotIn(development_term, figure_text)
+            self.assertIn("1998–2013", artist_text)
+            self.assertIn("2020–2025", artist_text)
+            self.assertIn("Historical", status_legend)
+            self.assertIn("Measured", status_legend)
+            # This fixture has no I/E/G-coded points; zero categories should
+            # not create unnecessary entries in the visible provenance legend.
+            for absent in ("Interpolated", "Edge-filled", "Unfilled gap"):
+                self.assertNotIn(absent, status_legend)
+            self.assertIn("unknown historical provenance", manifest["status_codes"]["U"])
             correlations = pd.read_csv(out/"feature_correlations.csv")
             self.assertLessEqual(correlations.n_pairwise.max(), 12)
             self.assertTrue((out/"correlations_by_instrument_era.csv").is_file())

@@ -54,6 +54,8 @@ def summarize_proton_years(feature, years, summary):
 def plot_proton_years(table, plt):
     """Plot yearly medians and interquartile ranges of 24-hour window means."""
     from matplotlib.ticker import MaxNLocator
+    from .figure_style import apply_publication_style
+    apply_publication_style(plt)
 
     features = [feature for feature in PROTON_FEATURES if feature in set(table.feature)]
     if not features:
@@ -78,12 +80,12 @@ def plot_proton_years(table, plt):
         elif len(positive):
             ax.set_yscale("symlog", linthresh=float(positive.min()))
         if channel.year.min() <= transition <= channel.year.max():
-            ax.axvline(transition, color="0.35", lw=.8, linestyle="--", label="March 2020 transition")
+            ax.axvline(transition, color="0.35", lw=.8, linestyle="--", label="Instrument change (2020)")
         ax.set_title(feature, loc="left", fontweight="bold", fontsize=10)
         ax.grid(axis="y", alpha=.22, linewidth=.6)
         ax.set_axisbelow(True)
-    axes[0, 0].legend(title="Median and interquartile range", loc="best", frameon=False, fontsize=8, title_fontsize=8)
-    axes[-1, 0].set_xlabel("Flare year (UTC)")
+    axes[0, 0].legend(loc="best", frameon=False, fontsize=9)
+    axes[-1, 0].set_xlabel("Year")
     axes[-1, 0].xaxis.set_major_locator(MaxNLocator(nbins=12, integer=True))
-    fig.supylabel(r"24-hour mean differential proton flux (cm$^{-2}$ s$^{-1}$ sr$^{-1}$ MeV$^{-1}$)", fontsize=10)
+    fig.supylabel(r"24-h mean proton flux (cm$^{-2}$ s$^{-1}$ sr$^{-1}$ MeV$^{-1}$)", fontsize=10)
     return fig

@@ -102,6 +102,13 @@ Optional univariate model evaluation:
 
 This adds Random Forest and Time Series Forest evaluations for each predictor: 14 model cases with compact metric, ROC and precision–recall figures. Metrics include TSS, HSS, F1, precision, recall, ROC AUC and average precision. Training, validation and test intervals are separated chronologically, with overlap controls and validation-selected decision thresholds. Model results are empirical evaluations, not evidence that every instrument measurement is interchangeable.
 
+Figure text uses concise scientific titles, consistent units, class labels and
+embedded sans-serif fonts. Processing definitions remain in the methods and
+figure manifests. After updating plotting code, rerun this command in the same
+project and output folder to replace the figures. With the same model settings,
+verified prediction checkpoints are reused (`[RESUME] Predictions verified`);
+data collection is not repeated. Keep the existing `models/cases/` folder.
+
 To rerun only the models:
 
 ```bash

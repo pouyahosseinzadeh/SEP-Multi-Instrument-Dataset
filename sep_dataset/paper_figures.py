@@ -18,10 +18,11 @@ from scipy.stats import pearsonr, spearmanr
 from .proton_diagnostics import PROTON_FEATURES, plot_proton_years, summarize_proton_years
 
 from .compatible_baseline import FEATURES
+from .figure_style import apply_publication_style
 
 LOG_FEATURES = frozenset(FEATURES)
-FEATURE_UNITS = {"Xs": "W/m^2", "Xl": "W/m^2",
-                 **{feature: "cm^-2 s^-1 sr^-1 MeV^-1" for feature in PROTON_FEATURES}}
+FEATURE_UNITS = {"Xs": "W m$^{-2}$", "Xl": "W m$^{-2}$",
+                 **{feature: "protons cm$^{-2}$ s$^{-1}$ sr$^{-1}$ MeV$^{-1}$" for feature in PROTON_FEATURES}}
 STATUS_CODES = "OIEMSGUDH"
 STEPS = 288
 
@@ -157,6 +158,7 @@ def _plot():
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    apply_publication_style(plt)
     return plt
 
 
@@ -169,19 +171,20 @@ def _save(fig, base, plt, artifacts):
     plt.close(fig)
 
 
-def _heatmap(ax, matrix, title, fig):
+def _heatmap(ax, matrix, title, fig, coefficient="Correlation coefficient"):
     image = ax.imshow(matrix.to_numpy(dtype=float), vmin=-1, vmax=1, cmap="coolwarm", aspect="equal")
     ax.set(xticks=np.arange(len(matrix)), yticks=np.arange(len(matrix)), xticklabels=matrix.columns,
            yticklabels=matrix.index, title=title)
     ax.tick_params(axis="x", labelrotation=90, labelsize=8)
     ax.tick_params(axis="y", labelsize=8)
-    fig.colorbar(image, ax=ax, shrink=0.8, label="Descriptive correlation")
+    fig.colorbar(image, ax=ax, shrink=0.8, label=coefficient)
 
 
 def _multi_heatmaps(tables, features, outdir, name, plt, artifacts):
     fig, axes = plt.subplots(1, len(tables), figsize=(6*len(tables), 6), squeeze=False)
     for ax, (title, table, statistic) in zip(axes[0], tables):
-        _heatmap(ax, _matrix(table, features, statistic), title, fig)
+        coefficient = "Pearson $r$" if statistic == "pearson_r" else "Spearman $\\rho$"
+        _heatmap(ax, _matrix(table, features, statistic), title, fig, coefficient)
     _save(fig, outdir / name, plt, artifacts)
 
 
@@ -206,7 +209,7 @@ def _distribution_panels(values_by_feature, labels, outdir, name, ylabel, plt, a
         # Empty groups are shown as unavailable rather than a zero value.
         ax.boxplot(groups, positions=[1, 2], showfliers=False, widths=0.55)
         ax.set_xticks([1, 2])
-        ax.set_xticklabels(["NSEP n={}".format(ns[0]), "SEP n={}".format(ns[1])])
+        ax.set_xticklabels(["NSEP\n(n={})".format(ns[0]), "SEP\n(n={})".format(ns[1])])
         if log_scale and feature in LOG_FEATURES and any(ns):
             ax.set_yscale("log")
         ax.set(title=feature, ylabel=ylabel.replace("native units", FEATURE_UNITS[feature]))
@@ -342,14 +345,17 @@ def run_paper_figures(dataset_dir, outdir, features=FEATURES, min_pairs=5, nativ
     pd.DataFrame(era_rows, columns=["feature_a", "feature_b", "n_pairwise", "pearson_r", "spearman_rho", "status",
                                    "era_a", "era_b", "group", "policy", "aggregate", "transform"]).to_csv(outdir/"correlations_by_instrument_era.csv", index=False)
     get = lambda policy="filled", transform="physical_log", group="all": cache[(policy, "mean", transform, group)]
-    _multi_heatmaps([("Window means: Pearson (log₁₀ fluxes)", get(), "pearson_r"), ("Window means: Spearman (log₁₀ fluxes)", get(), "spearman_rho")], features, outdir, "correlations_primary", plt, artifacts)
-    _multi_heatmaps([("All saved values: Spearman (log₁₀ fluxes)", get(), "spearman_rho"), ("Observed values: Spearman (log₁₀ fluxes)", get("native_only"), "spearman_rho")], features, outdir, "correlations_native_vs_filled", plt, artifacts)
-    _multi_heatmaps([("SEP window means: Spearman (log₁₀ fluxes)", get(group="SEP"), "spearman_rho"), ("NSEP window means: Spearman (log₁₀ fluxes)", get(group="NSEP"), "spearman_rho")], features, outdir, "correlations_sep_vs_nsep", plt, artifacts)
-    _multi_heatmaps([("Original units: Pearson", get(transform="raw"), "pearson_r"), ("Log-transformed fluxes: Pearson", get(), "pearson_r")], features, outdir, "correlations_raw_vs_flux_log", plt, artifacts)
-    era_plots = [(str(period) + ": Spearman (log₁₀ fluxes)", get(group=str(period)), "spearman_rho") for period in np.unique(periods)]
+    _multi_heatmaps([("Pearson (log₁₀ window means)", get(), "pearson_r"), ("Spearman (log₁₀ window means)", get(), "spearman_rho")], features, outdir, "correlations_primary", plt, artifacts)
+    _multi_heatmaps([("Complete series", get(), "spearman_rho"), ("Measured values", get("native_only"), "spearman_rho")], features, outdir, "correlations_native_vs_filled", plt, artifacts)
+    _multi_heatmaps([("SEP", get(group="SEP"), "spearman_rho"), ("NSEP", get(group="NSEP"), "spearman_rho")], features, outdir, "correlations_sep_vs_nsep", plt, artifacts)
+    _multi_heatmaps([("Window means", get(transform="raw"), "pearson_r"), ("Log₁₀ window means", get(), "pearson_r")], features, outdir, "correlations_raw_vs_flux_log", plt, artifacts)
+    last_year = int(dates.dt.year.max())
+    period_labels = {"1998_2013_published": "1998–2013", "2014_2019_extension": "2014–2019",
+                     "2020_onward_extension": "2020–{}".format(last_year) if last_year > 2020 else "2020"}
+    era_plots = [(period_labels[str(period)], get(group=str(period)), "spearman_rho") for period in np.unique(periods)]
     _multi_heatmaps(era_plots, features, outdir, "correlations_by_calendar_cohort", plt, artifacts)
-    _distribution_panels({f: matrices[("filled", "mean")][f].to_numpy() for f in features}, labels, outdir, "window_mean_distributions", "Window mean (native units)", plt, artifacts, log_scale=True)
-    _distribution_panels(iqr_values, labels, outdir, "window_variability_distributions", "Within-window IQR (native units)", plt, artifacts, log_scale=True)
+    _distribution_panels({f: matrices[("filled", "mean")][f].to_numpy() for f in features}, labels, outdir, "window_mean_distributions", "Window mean\n(native units)", plt, artifacts, log_scale=True)
+    _distribution_panels(iqr_values, labels, outdir, "window_variability_distributions", "Interquartile range\n(native units)", plt, artifacts, log_scale=True)
     sensitivity_rows = []
     for feature in features:
         filled = matrices[("filled", "mean")][feature].to_numpy()
@@ -373,48 +379,47 @@ def run_paper_figures(dataset_dir, outdir, features=FEATURES, min_pairs=5, nativ
                     yerr=np.vstack([y[valid]-subset.q25.to_numpy()[valid], subset.q75.to_numpy()[valid]-y[valid]]),
                     fmt="o", color=color, label="NSEP" if label == 0 else "SEP")
     ax.axhline(0, color="0.5", lw=1)
-    ax.set(xticks=np.arange(len(features)), xticklabels=features, ylabel="Mean difference / saved-data IQR", title="Saved versus observed-only window means")
+    ax.set(xticks=np.arange(len(features)), xticklabels=features, ylabel="(Complete − measured) / IQR", title="Window-mean comparison")
     ax.tick_params(axis="x", rotation=45)
     ax.legend(frameon=False)
     _save(fig, outdir/"native_vs_filled_sensitivity", plt, artifacts)
     fig, axes = plt.subplots(1, 2, figsize=(16, 5))
     before_column = "fraction_missing_before_offline_cleaning_retained_rows" if cleaned and "fraction_missing_before_offline_cleaning_retained_rows" in coverage else "fraction_missing_before_gap_fill_known_only"
-    before_title = "Before final filling (retained rows)" if before_column.startswith("fraction_missing_before_offline") else "Before gap filling (audited points)"
-    for ax, column, title in ((axes[0], before_column, before_title), (axes[1], "fraction_missing_after_filling", "After filling")):
+    for ax, column, title in ((axes[0], before_column, "Before gap filling"), (axes[1], "fraction_missing_after_filling", "After gap filling")):
         pivot = coverage.pivot(index="feature", columns="year", values=column).reindex(features)
         im = ax.imshow(pivot, vmin=0, vmax=1, cmap="YlOrRd", aspect="auto")
-        ax.set(yticks=np.arange(len(features)), yticklabels=features, xticks=np.arange(len(pivot.columns)), xticklabels=pivot.columns.astype(str), title=title)
+        ax.set(yticks=np.arange(len(features)), yticklabels=features, xticks=np.arange(len(pivot.columns)), xticklabels=pivot.columns.astype(str), title=title, xlabel="Year")
         ax.tick_params(axis="x", rotation=90, labelsize=7)
-        fig.colorbar(im, ax=ax, label="Fraction missing")
+        fig.colorbar(im, ax=ax, label="Missing fraction")
     _save(fig, outdir/"missingness_before_after_by_year", plt, artifacts)
     aggregated = methods.groupby(["feature", "status_code"]).points.sum().unstack("status_code").reindex(features).reindex(columns=list(STATUS_CODES), fill_value=0)
     fractions = aggregated.div(aggregated.sum(axis=1), axis=0)
     fractions.to_csv(outdir/"point_method_fractions.csv")
     fig, ax = plt.subplots(figsize=(12, 6))
-    fractions.plot.barh(stacked=True, ax=ax, colormap="tab10")
-    ax.set(xlim=(0, 1), xlabel="Fraction of data points", title="Measurement and processing status")
-    status_labels = {"O": "Observed", "I": "Interpolated", "E": "Edge filled", "M": "Median filled",
-                     "S": "Unavailable", "G": "Unfilled gap", "U": "Historical provenance unknown",
-                     "D": "Estimated", "H": "Held"}
+    fractions.loc[:, fractions.sum(axis=0).gt(0)].plot.barh(stacked=True, ax=ax, colormap="tab10")
+    ax.set(xlim=(0, 1), xlabel="Fraction of time-series values", ylabel="Feature", title="Data provenance")
+    status_labels = {"O": "Measured", "I": "Interpolated", "E": "Edge-filled", "M": "Median-filled",
+                     "S": "Unavailable", "G": "Unfilled gap", "U": "Historical",
+                     "D": "Estimated", "H": "Forward-filled"}
     handles, labels_status = ax.get_legend_handles_labels()
-    ax.legend(handles, [status_labels[label] for label in labels_status], title="Status", bbox_to_anchor=(1.01, 1), loc="upper left")
+    ax.legend(handles, [status_labels[label] for label in labels_status], bbox_to_anchor=(1.01, 1), loc="upper left", frameon=False)
     _save(fig, outdir/"point_method_fractions", plt, artifacts)
     fig, axes = plt.subplots(1, 3, figsize=(18, 5))
-    for ax, column, title in zip(axes, ("native_fraction_all_points", "derived_fraction_all_points", "held_fraction_all_points"), ("Observed", "Estimated", "Held")):
+    for ax, column, title in zip(axes, ("native_fraction_all_points", "derived_fraction_all_points", "held_fraction_all_points"), ("Measured", "Estimated", "Forward-filled")):
         pivot = coverage.pivot(index="feature", columns="year", values=column).reindex(features)
         im = ax.imshow(pivot, vmin=0, vmax=1, cmap="YlGnBu", aspect="auto")
-        ax.set(yticks=np.arange(len(features)), yticklabels=features, xticks=np.arange(len(pivot.columns)), xticklabels=pivot.columns.astype(str), title=title)
+        ax.set(yticks=np.arange(len(features)), yticklabels=features, xticks=np.arange(len(pivot.columns)), xticklabels=pivot.columns.astype(str), title=title, xlabel="Year")
         ax.tick_params(axis="x", rotation=90, labelsize=7)
-        fig.colorbar(im, ax=ax, label="Fraction of all points")
+        fig.colorbar(im, ax=ax, label="Fraction of time-series values")
     _save(fig, outdir/"native_derived_held_fractions_by_year", plt, artifacts)
     nrows = int(np.ceil(len(features)/4))
     fig, axes = plt.subplots(nrows, 4, figsize=(15, nrows*3.2), squeeze=False)
     for ax, feature in zip(axes.ravel(), features):
         for policy, color in (("filled", "#bb5b52"), ("native_only", "#447c88")):
             subset = time_associations[time_associations.feature.eq(feature) & time_associations.policy.eq(policy)]
-            ax.plot(subset.hours_before_aligned_flare, subset.pearson_label_r, label="All saved values" if policy == "filled" else "Observed values", color=color, lw=1.3)
+            ax.plot(subset.hours_before_aligned_flare, subset.pearson_label_r, label="Complete series" if policy == "filled" else "Measured values", color=color, lw=1.3)
         ax.axhline(0, color="0.6", lw=0.7)
-        ax.set(xlim=(24, 0), ylim=(-1, 1), title=feature, xlabel="Hours before flare onset", ylabel="Label correlation, r (log₁₀ flux)" if feature in LOG_FEATURES else "Label correlation, r")
+        ax.set(xlim=(24, 0), ylim=(-1, 1), title=feature, xlabel="Hours before flare onset", ylabel="Correlation with SEP occurrence, $r$")
     axes.ravel()[0].legend(fontsize=8, frameon=False)
     for ax in axes.ravel()[len(features):]:
         ax.axis("off")
@@ -431,6 +436,11 @@ def run_paper_figures(dataset_dir, outdir, features=FEATURES, min_pairs=5, nativ
         "correlation_statistics": ["Pearson r", "Spearman rho", "pairwise complete n"], "minimum_pairs": min_pairs,
         "constant_guard": "Range <=1e-12 times maximum absolute value is treated as numerically constant.",
         "aggregates": ["window mean", "window median"],
+        "figure_label_definitions": {"complete_series": "all finite values under filled_policy",
+                                     "measured_values": "finite O-coded values under native_only_policy",
+                                     "historical": "U-coded inherited values whose original processing provenance is unavailable"},
+        "window_mean_sensitivity": "Within each SEP/NSEP class, median and interquartile range of (complete window mean minus measured-only window mean), divided by the IQR of complete window means across all finite sample rows. Windows require paired means; a zero normalizing IQR produces unavailable results.",
+        "annual_proton_summary": "For each feature, year and SEP/NSEP class, plot the median and interquartile range of per-flare 24-hour window means. Each flare window contributes one mean; five-minute samples are not pooled across windows.",
         "spearman_transform_note": "A monotonic log10 preserves ranks for a fixed positive cohort; differences can arise when nonpositive summaries are excluded. See transform_sample_counts.csv.",
         "transforms": {f: "log10 of positive window summary; nonpositive excluded" if f in LOG_FEATURES else "unchanged" for f in features},
         "time_association_transform": "log10 positive instantaneous flux points; other features unchanged; distinct from log10 of window summaries",

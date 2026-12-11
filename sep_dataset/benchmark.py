@@ -26,7 +26,7 @@ VERSION = "goes-univariate-purged-chronological-v1"
 PARTITIONS = ("train", "validation", "test")
 LABEL_POLICY = "All release rows with binary event_type labels enter the split audit. SEP is event_type == 1. No proton energy or peak-flux cutoff is applied."
 SUMMARY_METRICS = ("TSS", "HSS", "F1", "Precision", "Recall", "ROC_AUC", "AveragePrecision", "BalancedAccuracy")
-METRIC_LABELS = ("TSS", "HSS", "F1", "Precision", "Recall", "ROC AUC", "AP", "Balanced acc.")
+METRIC_LABELS = ("TSS", "HSS", "F1", "Precision", "Recall", "ROC AUC", "AP", "Balanced accuracy")
 
 
 def _sha(path):
@@ -372,6 +372,8 @@ def plot_benchmark_results(metrics, predictions, features, outdir):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from sklearn.metrics import precision_recall_curve, roc_curve
+    from .figure_style import apply_publication_style
+    apply_publication_style(plt)
     fig, axes = plt.subplots(1, 2, figsize=(16, 6), squeeze=False)
     for ax, model in zip(axes[0], MODELS):
         table = metrics[metrics.model.eq(model)].set_index("feature").reindex(features)
@@ -379,13 +381,16 @@ def plot_benchmark_results(metrics, predictions, features, outdir):
         image = ax.imshow(np.ma.masked_invalid(matrix), cmap="RdYlGn", vmin=-1, vmax=1, aspect="auto")
         for i in range(len(features)):
             for j in range(len(SUMMARY_METRICS)):
-                ax.text(j, i, "—" if not np.isfinite(matrix[i, j]) else "{:.2f}".format(matrix[i, j]), ha="center", va="center", fontsize=8,
+                value = "—" if not np.isfinite(matrix[i, j]) else "{:.2f}".format(matrix[i, j])
+                if value == "-0.00":
+                    value = "0.00"
+                ax.text(j, i, value, ha="center", va="center", fontsize=9,
                         color="white" if np.isfinite(matrix[i, j]) and abs(matrix[i, j]) > .65 else "black")
         ax.set(yticks=np.arange(len(features)), yticklabels=features, xticks=np.arange(len(SUMMARY_METRICS)), xticklabels=METRIC_LABELS, title=DISPLAY_MODELS[model])
-        ax.tick_params(axis="x", rotation=45, labelsize=8)
+        ax.tick_params(axis="x", rotation=45, labelsize=9)
     fig.subplots_adjust(left=.10, bottom=.22, wspace=.40, right=.89, top=.92)
     colorbar_axis = fig.add_axes([.925, .22, .014, .70])
-    fig.colorbar(image, cax=colorbar_axis, label="Held-out test score")
+    fig.colorbar(image, cax=colorbar_axis, label="Score")
     for ext in ("png", "pdf"):
         fig.savefig(outdir / ("univariate_metrics." + ext), dpi=180, bbox_inches="tight")
     plt.close(fig)
@@ -414,7 +419,7 @@ def plot_benchmark_results(metrics, predictions, features, outdir):
             ax.grid(alpha=.15)
             handles, names = ax.get_legend_handles_labels()
             if handles:
-                ax.legend(handles, names, fontsize=7, ncol=2, frameon=False, loc="best")
+                ax.legend(handles, names, fontsize=9, ncol=2, frameon=False, loc="best")
         _save_plot(fig, outdir / ("univariate_" + kind.lower()), plt)
 
 
