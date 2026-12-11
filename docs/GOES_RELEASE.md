@@ -46,10 +46,12 @@ The final cohort is the intersection of valid windows across all seven features,
 
 The extension competing-flare rule is not retroactively applied to inherited 1998–2013 labels. Historical associations remain catalog associations; the pipeline does not establish that every historical enhancement has exactly one associated flare.
 
-Fresh windows require at least 216 valid anchors and a maximum missing run of 24 bins. Supported partial gaps are filled by row-wise interpolation and nearest-edge extension. Entirely unavailable, excessively incomplete, unsupported-calibration and mixed-transition windows are excluded globally. Native observations remain unchanged. `O`, `U`, `D`, `I` and `E` describe their respective observation/processing origins.
+Windows require at least 216 valid anchors and a maximum missing run of 24 bins. Supported partial gaps are filled by row-wise interpolation and nearest-edge extension. Entirely unavailable, excessively incomplete, unsupported-calibration and mixed-transition windows are excluded globally. Native observations remain unchanged. The source quality codes `O`, `U`, `D`, `I` and `E` are preserved.
+
+For figures and numerical summaries, measured values include both direct `O` observations and inherited `U` anchors verified against the original unfilled measurement files. The analysis checks the completed release, feature and quality-file checksums, historical anchor-verification report, raw-availability bundle and retained row identities. Only verified nonmissing original anchors are counted as measured. Original gaps remain interpolation/edge-fill categories, and modern response estimates remain estimated. External or unaudited `U` points remain unverified. This analysis classification does not rewrite feature CSVs or quality masks.
 
 No guarantee of perfect cross-instrument equivalence is implied by gap-free output. The validation command checks implementation invariants, source and output checksums, cohort alignment, provenance masks, supported calibration and cross-class time-window separation.
 
 ## Commands
 
-See the [README](../README.md) for full collection, validation and figure commands. Build and plotting defaults use new GOES-specific folders. Earlier ten-feature completed releases cannot supply the new P3/P7 windows or the revised shared-cohort counts; use the updated collection workflow. Existing raw source caches and published historical GOES files can be reused.
+See the [README](../README.md) for collection, validation and figure commands. Dataset outputs are written to `data/processed/goes_1998_2025/` and figures to `reports/figures_goes_1998_2025/`. To regenerate figures from a completed release, run `plot` directly. With matching model settings, saved prediction checkpoints are reused.

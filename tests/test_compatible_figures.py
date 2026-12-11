@@ -33,6 +33,40 @@ class CompatibleFigureTests(unittest.TestCase):
             self.assertEqual(x.shape, (1, 288))
             self.assertEqual(frame.columns[:45].tolist(), metadata.columns.tolist())
 
+    def test_audited_inherited_availability_enters_quality_reports_without_changing_sources(self):
+        from sep_dataset import compatible_figures as figures
+        from test_measurement_provenance import _audited_fixture, _sha
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            metadata, values, quality, _, path, quality_path = _audited_fixture(root)
+            pd.DataFrame({"feature": ["P4"], "unknown_quality_fraction": [0.5],
+                          "derived_fraction": [0.0], "held_fraction": [0.0]}).to_csv(root / "quality_summary.csv", index=False)
+            before = {p: _sha(p) for p in root.rglob("*") if p.is_file()}
+            view, evidence = figures._measurement_quality_view(root, "P4", metadata, values, quality,
+                                                               path, quality_path)
+            np.testing.assert_array_equal(view.observed_points, [287, 287, 0])
+            np.testing.assert_array_equal(view.analysis_missing_points_before, [1, 1, 3])
+            self.assertEqual(evidence["verified_inherited_measured_points"], 574)
+            output = root / "figures"
+            output.mkdir()
+            result = figures._quality_report(root, [{"feature": "P4", "samples": 3, "time_points": 288,
+                                                       "missing_fraction_after": 0., "entirely_missing_windows_after": 0}],
+                                               output, figures._pyplot(), [], metadata=metadata,
+                                               effective_quality={"P4": view})
+            report = pd.read_csv(output / "feature_quality_summary.csv").iloc[0]
+            self.assertEqual(report.prefill_rows_with_audit, 3)
+            self.assertEqual(report.prefill_rows_without_audit, 0)
+            self.assertEqual(report.verified_inherited_measured_points, 574)
+            self.assertEqual(report.unknown_quality_fraction, 0.0)
+            self.assertAlmostEqual(report.measured_fraction, 574 / (3 * 288))
+            self.assertAlmostEqual(report.derived_fraction, 284 / (3 * 288))
+            self.assertAlmostEqual(report.held_fraction, 1 / (3 * 288))
+            self.assertAlmostEqual(report.audited_missing_fraction_before, 5 / (3 * 288))
+            self.assertTrue(result["prefill_quality_available"])
+            self.assertEqual(before, {p: _sha(p) for p in before})
+            self.assertNotIn("observed_points", quality)  # The supplied source sidecar was not rewritten.
+
     def test_energy_cuts_use_correct_peak_columns_including_five_mev(self):
         # A >10-MeV NOAA event is not automatically a >100-MeV event.
         frame = pd.DataFrame({"event_type": [0, 1, 1, 1],

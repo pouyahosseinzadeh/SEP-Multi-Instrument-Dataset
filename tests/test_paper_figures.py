@@ -72,6 +72,7 @@ class PaperFigureTests(unittest.TestCase):
     def test_native_policy_excludes_median_structural_unknown_derived_and_held(self):
         with tempfile.TemporaryDirectory() as tmp:
             path, quality = self._dataset(Path(tmp), "P4")
+            quality_before = quality.read_bytes()
             metadata, filled, native, summary, counts = load_feature(path, quality, "P4")
             self.assertTrue(np.isnan(native[:5]).all())
             self.assertTrue(np.isnan(filled[4]).all())
@@ -80,6 +81,12 @@ class PaperFigureTests(unittest.TestCase):
             self.assertTrue(summary.native_mean.iloc[:5].isna().all())
             self.assertEqual(summary.points_D.iloc[2], 288)
             self.assertEqual(summary.points_H.iloc[3], 288)
+            # Finite inherited values cannot become measured without the raw
+            # availability evidence from a verified completed release.
+            self.assertEqual(summary.points_U.iloc[0], 288)
+            self.assertTrue(summary.verified_inherited_measured_points.eq(0).all())
+            self.assertEqual(summary.attrs["measurement_evidence"]["verified_inherited_measured_points"], 0)
+            self.assertEqual(quality.read_bytes(), quality_before)
 
     def test_native_minimum_points_guards_single_observation_window(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -161,13 +168,13 @@ class PaperFigureTests(unittest.TestCase):
                 self.assertNotIn(development_term, figure_text)
             self.assertIn("1998–2013", artist_text)
             self.assertIn("2020–2025", artist_text)
-            self.assertIn("Historical", status_legend)
+            self.assertIn("Unverified", status_legend)
             self.assertIn("Measured", status_legend)
             # This fixture has no I/E/G-coded points; zero categories should
             # not create unnecessary entries in the visible provenance legend.
             for absent in ("Interpolated", "Edge-filled", "Unfilled gap"):
                 self.assertNotIn(absent, status_legend)
-            self.assertIn("unknown historical provenance", manifest["status_codes"]["U"])
+            self.assertIn("unverified inherited provenance", manifest["status_codes"]["U"])
             correlations = pd.read_csv(out/"feature_correlations.csv")
             self.assertLessEqual(correlations.n_pairwise.max(), 12)
             self.assertTrue((out/"correlations_by_instrument_era.csv").is_file())

@@ -19,11 +19,14 @@ from .proton_diagnostics import PROTON_FEATURES, plot_proton_years, summarize_pr
 
 from .compatible_baseline import FEATURES
 from .figure_style import apply_publication_style
+from .measurement_provenance import measurement_masks
 
 LOG_FEATURES = frozenset(FEATURES)
 FEATURE_UNITS = {"Xs": "W m$^{-2}$", "Xl": "W m$^{-2}$",
                  **{feature: "protons cm$^{-2}$ s$^{-1}$ sr$^{-1}$ MeV$^{-1}$" for feature in PROTON_FEATURES}}
 STATUS_CODES = "OIEMSGUDH"
+STATUS_COLORS = {"O": "#1f77b4", "I": "#2ca02c", "E": "#ff7f0e", "M": "#9467bd",
+                 "S": "#d62728", "G": "#8c564b", "U": "#7f7f7f", "D": "#17becf", "H": "#bcbd22"}
 STEPS = 288
 
 
@@ -120,6 +123,8 @@ def load_feature(path: Path, quality_path: Path, feature: str, native_min_points
     # Structural absence and remaining gaps are unavailable even if an invalid
     # upstream file accidentally contains finite placeholders in those cells.
     values[np.isin(masks, ["S", "G"])] = np.nan
+    masks, measurement_evidence = measurement_masks(path.parent, feature, metadata, values, quality, masks,
+                                                    dataset_path=path, quality_path=quality_path)
     native_values = np.where(masks == "O", values, np.nan)
     filled = _reduce(values)
     native = _reduce(native_values, min_points=native_min_points)
@@ -127,6 +132,9 @@ def load_feature(path: Path, quality_path: Path, feature: str, native_min_points
     eras = quality["source_era"].fillna("unknown") if "source_era" in quality else pd.Series("unknown", index=quality.index)
     summary = pd.DataFrame({"dataset_row_index": range(len(frame)), "FlrOnset": metadata["FlrOnset"],
                             "event_type": metadata["event_type"]})
+    summary["verified_inherited_measured_points"] = measurement_evidence["verified_points_per_row"]
+    summary.attrs["measurement_evidence"] = {"status": measurement_evidence["status"],
+                                             "verified_inherited_measured_points": measurement_evidence["verified_inherited_measured_points"]}
     for key in filled:
         summary["filled_"+key] = filled[key]
         summary["native_"+key] = native[key]
@@ -226,7 +234,8 @@ def run_paper_figures(dataset_dir, outdir, features=FEATURES, min_pairs=5, nativ
 
     Default uses the seven GOES feature files. Passing a feature subset enables
     focused inspection. Each data row, never each five-minute cell, is a sample
-    for feature correlations. Native-only sensitivity uses O-coded points only.
+    for feature correlations. Measured-only sensitivity includes native points
+    and inherited measurement anchors with verified raw-availability evidence.
     """
     dataset_dir, outdir = Path(dataset_dir), Path(outdir)
     input_manifest_path = dataset_dir / "dataset_manifest.json"
@@ -246,6 +255,7 @@ def run_paper_figures(dataset_dir, outdir, features=FEATURES, min_pairs=5, nativ
     outdir.mkdir(parents=True, exist_ok=True)
     plt, artifacts = _plot(), []
     time_tables, coverage_rows, method_rows, era_series = [], [], [], {}
+    measurement_evidence_by_feature = {}
     proton_years = []
     reference = None
     matrices = {(policy, aggregate): pd.DataFrame() for policy in ("filled", "native_only") for aggregate in ("mean", "median")}
@@ -253,6 +263,7 @@ def run_paper_figures(dataset_dir, outdir, features=FEATURES, min_pairs=5, nativ
     for feature in features:
         print("[PAPER FIGURES] {}".format(feature), flush=True)
         metadata, values, native_values, summary, counts = load_feature(paths[feature], dataset_dir/"quality"/(feature+"_quality.csv"), feature, native_min_points)
+        measurement_evidence_by_feature[feature] = summary.attrs["measurement_evidence"]
         if reference is None:
             reference = metadata.copy()
             labels = pd.to_numeric(metadata["event_type"], errors="coerce").to_numpy(dtype=float)
@@ -396,10 +407,11 @@ def run_paper_figures(dataset_dir, outdir, features=FEATURES, min_pairs=5, nativ
     fractions = aggregated.div(aggregated.sum(axis=1), axis=0)
     fractions.to_csv(outdir/"point_method_fractions.csv")
     fig, ax = plt.subplots(figsize=(12, 6))
-    fractions.loc[:, fractions.sum(axis=0).gt(0)].plot.barh(stacked=True, ax=ax, colormap="tab10")
+    visible_fractions = fractions.loc[:, fractions.sum(axis=0).gt(0)]
+    visible_fractions.plot.barh(stacked=True, ax=ax, color=[STATUS_COLORS[code] for code in visible_fractions])
     ax.set(xlim=(0, 1), xlabel="Fraction of time-series values", ylabel="Feature", title="Data provenance")
     status_labels = {"O": "Measured", "I": "Interpolated", "E": "Edge-filled", "M": "Median-filled",
-                     "S": "Unavailable", "G": "Unfilled gap", "U": "Historical",
+                     "S": "Unavailable", "G": "Unfilled gap", "U": "Unverified",
                      "D": "Estimated", "H": "Forward-filled"}
     handles, labels_status = ax.get_legend_handles_labels()
     ax.legend(handles, [status_labels[label] for label in labels_status], bbox_to_anchor=(1.01, 1), loc="upper left", frameon=False)
@@ -438,18 +450,20 @@ def run_paper_figures(dataset_dir, outdir, features=FEATURES, min_pairs=5, nativ
         "aggregates": ["window mean", "window median"],
         "figure_label_definitions": {"complete_series": "all finite values under filled_policy",
                                      "measured_values": "finite O-coded values under native_only_policy",
-                                     "historical": "U-coded inherited values whose original processing provenance is unavailable"},
+                                     "unverified": "remaining U-coded inherited values without the verified original raw-anchor evidence required for measured classification"},
+        "measurement_evidence_by_feature": measurement_evidence_by_feature,
+        "measurement_classification": "Analysis-only classification includes finite native O points and inherited U anchors whose original raw availability, anchor verification and per-row evidence are linked through checksummed artifacts in a completed repaired release. Source measurements, quality masks and release files are unchanged; unaudited U values remain unverified.",
         "window_mean_sensitivity": "Within each SEP/NSEP class, median and interquartile range of (complete window mean minus measured-only window mean), divided by the IQR of complete window means across all finite sample rows. Windows require paired means; a zero normalizing IQR produces unavailable results.",
         "annual_proton_summary": "For each feature, year and SEP/NSEP class, plot the median and interquartile range of per-flare 24-hour window means. Each flare window contributes one mean; five-minute samples are not pooled across windows.",
         "spearman_transform_note": "A monotonic log10 preserves ranks for a fixed positive cohort; differences can arise when nonpositive summaries are excluded. See transform_sample_counts.csv.",
         "transforms": {f: "log10 of positive window summary; nonpositive excluded" if f in LOG_FEATURES else "unchanged" for f in features},
         "time_association_transform": "log10 positive instantaneous flux points; other features unchanged; distinct from log10 of window summaries",
-        "native_only_policy": "only finite O-coded values; minimum {} per window; excludes I/E/M/S/G/U/D/H".format(native_min_points),
+        "native_only_policy": "finite measured values after verified inherited raw anchors are included in the effective O mask; minimum {} per window; excludes I/E/M/S/G, remaining unverified U, D and H".format(native_min_points),
         "filled_policy": "finite saved values except structural S/remaining gaps G; includes flagged interpolation, median fill, derived SGPS, bounded causal holds and unknown-provenance historical values",
-        "status_codes": {"O": "native observation", "I": "linear interpolation", "E": "edge fill", "M": "historical median fallback", "S": "structural absence", "G": "remaining gap", "U": "unknown historical provenance", "D": "source-derived proton estimate (see input manifest for calibration method)", "H": "bounded causal hold"},
-        "prefill_quality": "known provenance only; O/D/H available before gap fill; U excluded from denominator; derived and held are separately reported and are not native observations",
+        "status_codes": {"O": "native observation or verified inherited original measurement anchor", "I": "linear interpolation", "E": "edge fill", "M": "historical median fallback", "S": "structural absence", "G": "remaining gap", "U": "unverified inherited provenance", "D": "source-derived proton estimate (see input manifest for calibration method)", "H": "bounded causal hold"},
+        "prefill_quality": "effective O/D/H points are available before gap filling, including raw-availability-verified inherited measurement anchors; only remaining unverified U points are excluded from the denominator; estimated and held values are reported separately from measured values",
         "instrument_era_analysis": "actual pairwise source_era strings in correlations_by_instrument_era.csv; calendar cohorts are additional descriptive partitions, not instrument-equivalence claims",
-        "limitations": ["No significance tests or forecast-accuracy claims", "Overlapping windows, temporal dependence and repeated flare associations may violate independence", "Unknown historical U provenance cannot support observed-only analysis", "Derived proton bands and held magnetogram values are not independent native measurements", "Pairwise missingness changes the cohort between feature pairs; consult n_pairwise", "Class balance, calibration era and median imputation can influence correlations", "Time-resolved correlations are descriptive repeated-bin associations without independence or multiple-testing claims"],
+        "limitations": ["No significance tests or forecast-accuracy claims", "Overlapping windows, temporal dependence and repeated flare associations may violate independence", "Remaining unverified U points cannot support measured-only analysis", "Calibrated proton estimates and forward-filled values are not independent direct measurements", "Pairwise missingness changes the cohort between feature pairs; consult n_pairwise", "Class balance, calibration era and median imputation can influence correlations", "Time-resolved correlations are descriptive repeated-bin associations without independence or multiple-testing claims"],
     }
     if cleaned:
         manifest["cleaning_policy"] = "Retrospective linear interpolation within each pre-flare feature row; nearest valid edge extension; no cross-row/label filling. Shared cohort excludes a sample if any feature is entirely unavailable after source-fill masking."

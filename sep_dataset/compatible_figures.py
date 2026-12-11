@@ -305,8 +305,41 @@ def _plot_counts(frame: pd.DataFrame, outdir: Path, plt, artifacts: list) -> Non
     _save(fig, outdir / "label_counts_by_year", plt, artifacts)
 
 
+def _measurement_quality_view(dataset_dir, feature, metadata, values, audit, dataset_path, quality_path):
+    """Return small analysis-only quality arrays; leave source sidecars intact."""
+    from .measurement_provenance import measurement_masks
+
+    source_masks = np.array([list(str(value)) for value in audit.point_status], dtype="U1")
+    effective, evidence = measurement_masks(dataset_dir, feature, metadata, values, audit, source_masks,
+                                             dataset_path=dataset_path, quality_path=quality_path)
+    verified = np.asarray(evidence["verified_points_per_row"], dtype=int)
+    unknown = np.any(effective == "U", axis=1)
+    missing_before = np.isin(effective, ["I", "E", "M", "S", "G"]).sum(axis=1).astype(float)
+    missing_before[unknown] = np.nan
+    if "before_point_status" in audit:
+        before_strings = audit.before_point_status.astype(str)
+        valid_before = before_strings.str.fullmatch("[OIEMDHSGU]{288}").to_numpy()
+        for row in np.flatnonzero(valid_before):
+            before = np.array(list(before_strings.iloc[row]), dtype="U1")
+            promoted = (source_masks[row] == "U") & (effective[row] == "O")
+            before[promoted & (before == "U")] = "O"
+            missing_before[row] = np.isin(before, ["S", "G"]).sum() if not np.any(before == "U") else np.nan
+    inherited = verified > 0
+    if inherited.any():
+        missing_before[inherited] = pd.to_numeric(audit.historical_raw_missing_points, errors="raise").to_numpy()[inherited]
+    view = pd.DataFrame({"observed_points": np.where(unknown, np.nan, (effective == "O").sum(axis=1)),
+                         "analysis_missing_points_before": missing_before,
+                         "verified_inherited_measured_points": verified})
+    for code, column in (("O", "analysis_measured_points"), ("U", "analysis_unverified_points"),
+                         ("D", "analysis_estimated_points"), ("H", "analysis_held_points")):
+        view[column] = (effective == code).sum(axis=1)
+    for code, column in (("I", "interpolated_points"), ("E", "edge_filled_points"), ("M", "median_filled_points")):
+        view[column] = (effective == code).sum(axis=1)
+    return view, {key: value for key, value in evidence.items() if key != "verified_points_per_row"}
+
+
 def _quality_report(dataset_dir: Path, summaries: list, outdir: Path, plt, artifacts: list,
-                    metadata: pd.DataFrame | None = None) -> dict:
+                    metadata: pd.DataFrame | None = None, effective_quality: dict | None = None) -> dict:
     """Do not infer before-interpolation missingness from filled datasets."""
     after = pd.DataFrame(summaries)
     before_path = dataset_dir / "quality_summary.csv"
@@ -326,14 +359,26 @@ def _quality_report(dataset_dir: Path, summaries: list, outdir: Path, plt, artif
         path = dataset_dir / "quality" / (feature + "_quality.csv")
         if not path.exists():
             continue
-        audit = pd.read_csv(path)
+        audit = pd.read_csv(path, low_memory=False)
+        if effective_quality is not None and feature in effective_quality:
+            view = effective_quality[feature]
+            if len(view) != len(audit):
+                raise ValueError("Analysis quality rows do not align: " + feature)
+            audit = audit.copy()
+            for column in view:
+                audit[column] = view[column].to_numpy()
         if "observed_points" not in audit:
             continue
         observed = pd.to_numeric(audit["observed_points"], errors="coerce")
-        known = observed.notna()
+        missing_before = (pd.to_numeric(audit["analysis_missing_points_before"], errors="coerce")
+                          if "analysis_missing_points_before" in audit else STEPS - observed)
+        known = missing_before.notna()
+        prefill_available = prefill_available or bool(known.any())
         row = {"feature": feature, "prefill_rows_with_audit": int(known.sum()),
                "prefill_rows_without_audit": int((~known).sum()),
-               "audited_missing_fraction_before": float((STEPS-observed[known]).sum() / (STEPS*known.sum())) if known.any() else np.nan}
+               "audited_missing_fraction_before": float(missing_before[known].sum() / (STEPS*known.sum())) if known.any() else np.nan}
+        if "verified_inherited_measured_points" in audit:
+            row["verified_inherited_measured_points"] = int(audit.verified_inherited_measured_points.sum())
         if "cleaning_missing_points_before" in audit:
             row["missing_fraction_before_offline_cleaning_retained_rows"] = float(pd.to_numeric(audit["cleaning_missing_points_before"], errors="raise").sum()/(STEPS*len(audit))) if len(audit) else np.nan
             cleaning_available = True
@@ -359,9 +404,19 @@ def _quality_report(dataset_dir: Path, summaries: list, outdir: Path, plt, artif
                                     "prefill_rows_with_audit": int((group & known).sum()),
                                     "prefill_rows_without_audit": int((group & ~known).sum()),
                                     "structurally_unavailable_windows": int((group & unavailable).sum()),
-                                    "missing_fraction_before_supported_audited": float((STEPS-observed[supported_known]).sum() / (STEPS*supported_known.sum())) if supported_known.any() else np.nan})
+                                    "missing_fraction_before_supported_audited": float(missing_before[supported_known].sum() / (STEPS*supported_known.sum())) if supported_known.any() else np.nan})
     if audit_rows:
         quality = quality.merge(pd.DataFrame(audit_rows), on="feature", how="left")
+    for feature, view in (effective_quality or {}).items():
+        total = STEPS * len(view)
+        if not total:
+            continue
+        selected = quality["feature"].eq(feature)
+        for column, count in (("measured_fraction", "analysis_measured_points"),
+                              ("unknown_quality_fraction", "analysis_unverified_points"),
+                              ("derived_fraction", "analysis_estimated_points"),
+                              ("held_fraction", "analysis_held_points")):
+            quality.loc[selected, column] = float(view[count].sum() / total)
     quality.to_csv(outdir / "feature_quality_summary.csv", index=False)
     fig, ax = plt.subplots(figsize=(10, 5))
     y = np.arange(len(quality))
@@ -370,8 +425,8 @@ def _quality_report(dataset_dir: Path, summaries: list, outdir: Path, plt, artif
         ax.barh(y+0.15, quality["missing_fraction_after_measured"] if "missing_fraction_after_measured" in quality else quality["missing_fraction_after"], height=0.3, label="After gap filling", color="#548f72")
         ax.legend(frameon=False)
     elif prefill_available:
-        audited_only = "prefill_rows_without_audit" in quality and quality["prefill_rows_without_audit"].fillna(0).gt(0).any()
-        before_values = quality["audited_missing_fraction_before"] if audited_only else quality["missing_fraction_before"]
+        before_values = (quality["audited_missing_fraction_before"] if "audited_missing_fraction_before" in quality
+                         else quality["missing_fraction_before"])
         ax.barh(y-0.15, before_values, height=0.3, label="Before gap filling", color="#c28b4c")
         ax.barh(y+0.15, quality["missing_fraction_after_measured"] if "missing_fraction_after_measured" in quality else quality["missing_fraction_after"], height=0.3, label="After gap filling", color="#548f72")
         ax.legend(frameon=False)
@@ -411,7 +466,7 @@ def _quality_report(dataset_dir: Path, summaries: list, outdir: Path, plt, artif
         _save(fig, outdir / "structural_channel_availability", plt, artifacts)
     return {"prefill_quality_available": prefill_available, "offline_cleaning_audit_available": cleaning_available, "source": str(before_path) if before_path.exists() else None,
             "per_sample_audit_features": [row["feature"] for row in audit_rows],
-            "baseline_prefill_note": "Preserved filled baseline rows have unknown original missingness unless an audit is supplied; unknown rows are excluded from prefill fractions."}
+            "baseline_prefill_note": "Before-gap-filling fractions use rows with verified availability; unknown acquisition missingness is excluded. Measured-point totals include inherited observations only when original availability and measurement-anchor audits verify them."}
 
 
 def _run_tsne(values: np.ndarray, labels: np.ndarray, metadata: pd.DataFrame, feature: str, band: int,
@@ -481,6 +536,7 @@ def run_compatible_figures(dataset_dir, outdir, bands: Sequence[int] = (5, 10, 3
     outdir.mkdir(parents=True, exist_ok=True)
     plt = _pyplot()
     artifacts, sample_counts, quality_rows, availability_rows = [], [], [], []
+    effective_quality = {}
     effects = {band: {} for band in bands}
     summaries = {band: [] for band in bands}
     reference_metadata = None
@@ -490,11 +546,11 @@ def run_compatible_figures(dataset_dir, outdir, bands: Sequence[int] = (5, 10, 3
         "step_minutes": STEP_MINUTES, "steps": STEPS,
         "proton_channel_definition": "Differential instrument channels; reference energies and nominal bands are instrument-specific and retained from the source metadata below. Modern estimates require documented legacy-response calibration. The integral thresholds selecting SEP display cohorts are separate quantities.",
         "alignment": "FlrOnset ceil to 5 minutes; bins from -24h to -5min relative to aligned onset",
-        "time_axis_note": "Legacy displayed linspace(24,0,288) is retained in statistics only; last physical bin is -5 min.",
+        "time_axis_note": "The physical lookback axis spans 24 hours to 5 minutes before the flare onset rounded up to the five-minute grid. A separate evenly spaced 24-to-0-hour coordinate is exported in statistical tables and is not used for plotting.",
         "band_selection": {str(b): {"peak_column": BAND_SELECTION[b][0], "minimum_peak_pfu": BAND_SELECTION[b][1]} for b in bands},
-        "band_selection_note": "The >5 MeV group is an additional display cohort with sep_peak_1 >=5 pfu; the four original peak cuts are unchanged.",
+        "band_selection_note": "SEP cohorts require event_type=1 and an integral peak flux of at least 5, 10, 5, 5 and 5 pfu in the >5, >10, >30, >60 and >100 MeV channels, respectively. These cohorts may overlap and are separate from the differential predictor channels.",
         "figure_presentation": "Mean profiles show shaded pointwise 95% confidence intervals; statistical tests and source notes are retained in audit tables rather than drawn on figures.",
-        "control_selection": "all event_type==0 flare rows, as in the original workflow",
+        "control_selection": "All flare samples with event_type=0 in the supplied release form the NSEP control group.",
         "statistics": {"ci": "normal 1.959963984540054*SEM, pointwise", "test": "two-sided Welch t test per time column",
                        "fdr": "Benjamini-Hochberg independently within 288 tests per feature and band",
                        "caveat": "Descriptive comparisons; temporal dependence, imputation and repeated flare associations can affect inference. These plots do not establish forecast accuracy."},
@@ -521,9 +577,9 @@ def run_compatible_figures(dataset_dir, outdir, bands: Sequence[int] = (5, 10, 3
         frame, x = _read_feature(path, feature)
         note = ""
         if dataset_manifest.get("workflow") in REPAIRED_WORKFLOWS and feature in PROTON_FEATURES:
-            note = "Legacy measurements and source-scoped, overlap-tested legacy-instrument-equivalent SGPS estimates; quality and calibration scope retained in release audits"
+            note = "EPS/EPEAD measurements and SGPS estimates of EPS/EPEAD response; calibration scope and measurement provenance are documented in the release audits"
         elif enhanced and feature in PROTON_FEATURES:
-            note = "Legacy measurements + flagged SGPS reference-energy estimates; detector responses differ"
+            note = "EPS/EPEAD measurements and SGPS estimates at the reported reference energies; detector responses differ"
         if cleaned:
             note = (note + "; " if note else "") + "Partial windows interpolated/edge-filled; shared cohort excludes wholly unavailable feature rows"
         frame.attrs["source_note"] = note
@@ -556,6 +612,11 @@ def run_compatible_figures(dataset_dir, outdir, bands: Sequence[int] = (5, 10, 3
                              "missing_fraction_after": float(missing_cells.mean()),
                              "entirely_missing_windows_after": int(missing_cells.all(axis=1).sum())})
         manifest["features"][feature] = {"path": str(path), "rows": len(frame), "columns": len(frame.columns), "bands": {}}
+        if row_audit is not None and "point_status" in row_audit:
+            view, measurement_evidence = _measurement_quality_view(dataset_dir, feature, metadata, x,
+                                                                   row_audit, path, audit_path)
+            effective_quality[feature] = view
+            manifest["features"][feature]["measurement_provenance"] = measurement_evidence
         for band in bands:
             sep_mask, nsep_mask = band_masks(frame, band)
             selected = sep_mask | nsep_mask
@@ -641,7 +702,8 @@ def run_compatible_figures(dataset_dir, outdir, bands: Sequence[int] = (5, 10, 3
         ax.set_yscale("symlog", linthresh=10)
         ax.set(xlabel="Integral proton energy threshold (MeV)", ylabel="Samples", title="Sample counts by energy threshold")
     _save(fig, outdir / "sample_counts_by_energy", plt, artifacts)
-    manifest["quality"] = _quality_report(dataset_dir, quality_rows, outdir, plt, artifacts, metadata=reference_metadata)
+    manifest["quality"] = _quality_report(dataset_dir, quality_rows, outdir, plt, artifacts, metadata=reference_metadata,
+                                         effective_quality=effective_quality)
     if not manifest["quality"]["prefill_quality_available"]:
         manifest["warnings"].append("No prefill audit summary was available; missingness figure reports after filling only.")
     manifest["figure_files"] = artifacts

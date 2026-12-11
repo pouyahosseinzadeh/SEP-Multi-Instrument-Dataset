@@ -34,6 +34,12 @@ def summarize_proton_years(feature, years, summary):
     counts = summary[["points_" + code for code in POINT_FRACTIONS]].to_numpy(dtype=int)
     if (counts < 0).any() or not (counts.sum(axis=1) == 288).all():
         raise ValueError("Yearly proton diagnostics require one point status per five-minute bin")
+    verified = (pd.to_numeric(summary["verified_inherited_measured_points"], errors="coerce").to_numpy(dtype=float)
+                if "verified_inherited_measured_points" in summary else np.zeros(len(summary)))
+    if (not np.isfinite(verified).all() or (verified < 0).any()
+            or not np.equal(verified, np.floor(verified)).all()
+            or (verified > counts[:, list(POINT_FRACTIONS).index("O")]).any()):
+        raise ValueError("Verified inherited measurements must be a subset of the effective observed counts")
     rows = []
     for year in range(int(years.min()), int(years.max()) + 1):
         for label, name, _ in CLASSES:
@@ -47,7 +53,8 @@ def summarize_proton_years(feature, years, summary):
                          "valid_window_means": len(data), "zero_window_means": int((data == 0).sum()),
                          "mean_window_mean": data.mean() if len(data) else np.nan,
                          "q25_window_mean": q25, "median_window_mean": median, "q75_window_mean": q75,
-                         **dict(zip(POINT_FRACTIONS.values(), fractions))})
+                         **dict(zip(POINT_FRACTIONS.values(), fractions)),
+                         "verified_inherited_measured_fraction": float(verified[selected].sum() / (288 * n_windows)) if n_windows else np.nan})
     return pd.DataFrame(rows)
 
 
