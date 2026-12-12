@@ -158,7 +158,7 @@ def test_unknown_historical_keys_incomplete_cohort_and_changed_anchors_fail(orig
         quality["row_index"] = range(len(quality))
     else:
         frame.loc[0, "P4_287"] += .1
-    with pytest.raises(ValueError, match="historical cohort|anchors disagree"):
+    with pytest.raises(ValueError, match="historical sample set|anchors disagree"):
         apply_historical_masks(frame, quality, "P4", load_mask_bundle(path))
 
 

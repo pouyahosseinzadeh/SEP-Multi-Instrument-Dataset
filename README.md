@@ -45,7 +45,7 @@ bash scripts/setup_env.sh
 bash scripts/run_fresh_project.sh
 ```
 
-The setup script installs dependencies into `.venv`; administrator privileges are not required. The build script collects observations, applies the bundled response calibrations, selects the common cohort, fills supported partial gaps and validates the finished release. Historical availability masks and the compressed flare catalog are included in this repository; no separate availability ZIP is required.
+The setup script installs dependencies into `.venv`; administrator privileges are not required. The build script collects observations, applies the bundled response calibrations, selects the same flare samples across all features, fills supported partial gaps and validates the finished release. Historical availability masks and the compressed flare catalog are included in this repository; no separate availability ZIP is required.
 
 To reuse a previous source cache while keeping the new work and outputs separate:
 
@@ -119,9 +119,9 @@ To regenerate figures from an existing completed seven-feature release, run `plo
 
 ## Construction and quality control
 
-The historical 1998–2013 cohort and binary labels are inherited from the published MEMSEP data. Xs, Xl and P4–P6 use checksummed historical feature files; their original raw availability is restored before final selection. P3 and P7 are collected directly from NOAA's historical EPS/EPEAD archive on the same flare cohort. Monthly spacecraft choices, quality criteria and source-file checksums are recorded. Older EPS products lack per-sample quality flags; their available checks are documented without claiming unavailable quality information.
+The 1998–2013 flare samples and binary labels are inherited from the published MEMSEP data. Xs, Xl and P4–P6 use checksummed historical feature files; their original raw availability is restored before final selection. P3 and P7 are collected directly from NOAA's historical EPS/EPEAD archive on the same flare samples. Monthly spacecraft choices, quality criteria and source-file checksums are recorded. Older EPS products lack per-sample quality flags; their available checks are documented without claiming unavailable quality information.
 
-For 2014–2025, the pipeline obtains the flare cohort and labels extension samples from GOES observations. Competing-flare assignment is applied to this extension; historical flare–SEP associations are retained. Across the full source cohort, retained physical flare identities are unique and NSEP input windows sharing any five-minute bin with a source SEP input window are excluded. This cross-class rule does not require SEP windows to be mutually disjoint or establish one flare per enhancement for the historical catalog.
+For 2014–2025, the pipeline obtains the flare samples and labels extension samples from GOES observations. Competing-flare assignment is applied to this extension; historical flare–SEP associations are retained. Across all source samples, retained physical flare identities are unique and NSEP input windows sharing any five-minute bin with a source SEP input window are excluded. This cross-class rule does not require SEP windows to be mutually disjoint or establish one flare per enhancement for the historical catalog.
 
 Modern proton measurements are processed using source-specific, nonnegative spectral-response models trained against simultaneous observations and tested on held-out whole days. The calibration bank records its source identity, coefficients, validation metrics, tested spectral domain and any bridge lineage. Matching a previously calibrated reference is identified separately from comparison against observed legacy measurements. The 95% validation-coverage gate uses all requested bins for the direct reference; for a bridge, it uses the subset with available simultaneous parent-reference estimates. Parent-reference coverage is reported separately: it covers about 74.4% of the planned event-validation bins in the packaged GOES-16 L1b and GOES-18 L2 bridge tests. Passing the conditional bridge gate does not mean 95% of that full event pool was supported. Failed fits are excluded from the usable bank and retained for inspection.
 
@@ -129,7 +129,7 @@ Final partial gaps are filled within each sample, using linear interpolation bet
 
 Quality files preserve source observations (`O`), inherited values (`U`), calibrated response estimates (`D`), interior interpolation (`I`) and edge filling (`E`). In completed releases, inherited anchors verified against the original unfilled measurements count as **Measured** in figures, measured-only summaries and correlations. This requires checksummed source-availability evidence and excludes all originally missing points. The source quality files retain their original codes for reproducibility. Unverified inherited values remain separate; filled and estimated values are excluded from measured-only analyses. Valid measured zeros are preserved.
 
-Sample counts and figures use the seven-feature shared cohort. The final folder includes `dataset_manifest.json`, `quality/`, `row_mapping.csv`, `exclusions.csv`, `cohort_counts.csv`, quality summaries and calibration, identity and temporal-overlap audits. Run `validate` before using a release.
+Sample counts and figures use the same flare samples in all seven feature files. The final folder includes `dataset_manifest.json`, `quality/`, `row_mapping.csv`, `exclusions.csv`, `cohort_counts.csv`, quality summaries and calibration, identity and temporal-overlap audits. Run `validate` before using a release.
 
 ## Sources and reproducibility
 

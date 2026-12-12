@@ -145,7 +145,7 @@ def chronological_splits(metadata, sample_ids=None, canonical_ids=None, *,
         if len(set(initial[members])) > 1:
             split[members], reason[members] = "purged", "SEP_episode_crosses_split"
     # Also reject a known ongoing episode which straddles a boundary, even if
-    # only one member flare happens to be present in the sampled cohort.
+    # only one member flare happens to be present among the selected samples.
     if {"sep_start", "sep_end"}.issubset(metadata):
         starts, stops = _dates(metadata.sep_start), _dates(metadata.sep_end)
         for edge in boundaries:
@@ -260,7 +260,7 @@ def classification_metrics(y, probability, threshold=0.5):
         scores["PR_AUC"] = float(auc(recall_curve, precision))
     undefined = [key for key in SUMMARY_METRICS if not np.isfinite(scores[key])]
     scores["undefined_metrics"] = ",".join(undefined)
-    scores["status"] = "ok" if not undefined else "undefined_metrics; empty/single-class cohort or no positive predictions"
+    scores["status"] = "ok" if not undefined else "undefined_metrics; empty/single-class sample group or no positive predictions"
     return scores
 
 
@@ -471,7 +471,7 @@ def _write_analysis(metrics, splits, counts, exclusions, outdir, calibration_dat
         lines.append("")
     test_rows = splits[splits.split.eq("test")]
     base = float(test_rows.event_type.mean()) if len(test_rows) else np.nan
-    lines += ["The test SEP prevalence is {:.4f}; this is the reference average precision for an uninformative ranking. ROC AUC=0.5, TSS=0 and HSS=0 are useful no-skill references. Accuracy alone is misleading in this imbalanced cohort.".format(base), "", "The benchmark checks for cross-class temporal overlap before model fitting. Same-class windows within each partition can still overlap. These retrospective scores assess discrimination on the stated held-out cohort. Consult the provenance counts and measurement-validation reports for instrument calibration and source-era coverage.", "", "Response bridges fitted using 2024/2025 observations may postdate earlier test inputs. Embargoing calibration observations prevents those observations from entering the classifier evaluation. Operational forecasting would need to use only information available at each forecast date.", "", "Random Forest uses balanced class weights. The reference sktime Time Series Forest uses its documented unweighted tree fitting. Test prevalence is preserved. Undefined metrics are left unavailable with reasons in the CSV files."]
+    lines += ["The test SEP prevalence is {:.4f}; this is the reference average precision for an uninformative ranking. ROC AUC=0.5, TSS=0 and HSS=0 are useful no-skill references. Accuracy alone is misleading in this imbalanced sample set.".format(base), "", "The benchmark checks for cross-class temporal overlap before model fitting. Same-class windows within each partition can still overlap. These retrospective scores assess discrimination on the stated held-out samples. Consult the provenance counts and measurement-validation reports for instrument calibration and source-era coverage.", "", "Response bridges fitted using 2024/2025 observations may postdate earlier test inputs. Embargoing calibration observations prevents those observations from entering the classifier evaluation. Operational forecasting would need to use only information available at each forecast date.", "", "Random Forest uses balanced class weights. The reference sktime Time Series Forest uses its documented unweighted tree fitting. Test prevalence is preserved. Undefined metrics are left unavailable with reasons in the CSV files."]
     (outdir / "evaluation_summary.md").write_text("\n".join(lines) + "\n")
 
 

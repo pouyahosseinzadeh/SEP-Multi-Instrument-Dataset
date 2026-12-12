@@ -168,11 +168,11 @@ def load_baseline(feature: str, path: str | Path, metadata: pd.DataFrame | None 
     if list(frame.columns) != columns:
         raise ValueError(f"Baseline {feature} must have original metadata followed by its 288 ordered values: {path}")
     if len(frame) != len(expected):
-        raise ValueError(f"Baseline {feature} has {len(frame)} rows; original cohort has {len(expected)}")
+        raise ValueError(f"Baseline {feature} has {len(frame)} rows; original sample set has {len(expected)}")
     onset = pd.to_datetime(frame["FlrOnset"], utc=True, errors="coerce")
     original_onset = pd.to_datetime(expected["FlrOnset"], utc=True, errors="coerce")
     if onset.isna().any() or not onset.equals(original_onset):
-        raise ValueError(f"Baseline {feature} changes the historical flare cohort/order")
+        raise ValueError(f"Baseline {feature} changes the historical flare samples/order")
     if not np.array_equal(frame["event_type"].to_numpy(), expected["event_type"].to_numpy()):
         raise ValueError(f"Baseline {feature} changes the historical SEP/NSEP labels")
     # The frozen filled files are authoritative for their exact stored values.

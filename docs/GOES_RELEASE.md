@@ -40,9 +40,9 @@ To reproduce calibration data retrieval and fitting:
 
 This is optional for ordinary dataset builds, which use the bundled passed bank. Reproduction downloads only the listed calibration days. Failed and unavailable source bridges are reported; the usable bank does not include them.
 
-## Cohort and gaps
+## Sample selection and gaps
 
-The final cohort is the intersection of valid windows across all seven features, after physical-flare identity checks and global SEP/NSEP predictor-window separation. A NSEP window is excluded if it shares any of its 288 five-minute slots with any source SEP predictor window, including a source SEP later excluded for poor data quality. SEP windows may overlap each other.
+The final dataset retains the same flare samples across all seven features, after physical-flare identity checks and global SEP/NSEP predictor-window separation. A NSEP window is excluded if it shares any of its 288 five-minute slots with any source SEP predictor window, including a source SEP later excluded for poor data quality. SEP windows may overlap each other.
 
 The extension competing-flare rule is not retroactively applied to inherited 1998–2013 labels. Historical associations remain catalog associations; the pipeline does not establish that every historical enhancement has exactly one associated flare.
 
@@ -50,7 +50,7 @@ Windows require at least 216 valid anchors and a maximum missing run of 24 bins.
 
 For figures and numerical summaries, measured values include both direct `O` observations and inherited `U` anchors verified against the original unfilled measurement files. The analysis checks the completed release, feature and quality-file checksums, historical anchor-verification report, raw-availability bundle and retained row identities. Only verified nonmissing original anchors are counted as measured. Original gaps remain interpolation/edge-fill categories, and modern response estimates remain estimated. External or unaudited `U` points remain unverified. This analysis classification does not rewrite feature CSVs or quality masks.
 
-No guarantee of perfect cross-instrument equivalence is implied by gap-free output. The validation command checks implementation invariants, source and output checksums, cohort alignment, provenance masks, supported calibration and cross-class time-window separation.
+No guarantee of perfect cross-instrument equivalence is implied by gap-free output. The validation command checks implementation invariants, source and output checksums, sample alignment, provenance masks, supported calibration and cross-class time-window separation.
 
 ## Commands
 

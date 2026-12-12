@@ -200,7 +200,7 @@ def _check_output_features(output, entries):
     expected_quality = {f"{entry['feature']}_quality.csv" for entry in entries}
     extra_quality = {p.name for p in (output / "quality").glob("*_quality.csv")} - expected_quality
     if extra_files or extra_quality:
-        raise ValueError("Cleaned output contains other feature files; choose a new --outdir for the selected feature cohort")
+        raise ValueError("Cleaned output contains other feature files; choose a new --outdir for the selected feature set")
 
 
 def clean_dataset(dataset_dir="data/processed/enhanced_1998_2025", *, outdir="data/processed/cleaned_1998_2025", features=None):
@@ -232,7 +232,7 @@ def clean_dataset(dataset_dir="data/processed/enhanced_1998_2025", *, outdir="da
     if output_manifest.is_file():
         saved_features = [entry.get("feature") for entry in json.loads(output_manifest.read_text()).get("feature_files", [])]
         if saved_features != list(features):
-            raise ValueError("Cleaned folder belongs to a different feature cohort; choose a new --outdir")
+            raise ValueError("Cleaned folder belongs to a different feature set; choose a new --outdir")
     columns = original.get("metadata_columns", [])
     if any(column in OMITTED_METADATA for column in columns):
         raise ValueError("GOES source contains retired solar-wind metadata")
@@ -328,7 +328,7 @@ def clean_dataset(dataset_dir="data/processed/enhanced_1998_2025", *, outdir="da
         already = sum(p.stat().st_size for p in output.glob("*.csv")) + sum(p.stat().st_size for p in (output / "quality").glob("*.csv"))
         needed = max(0, int(estimate - already))
         free = shutil.disk_usage(output).free
-        print(f"[CLEAN COHORT] {retained}/{rows} retained; {int(excluded.sum())} globally excluded", flush=True)
+        print(f"[CLEAN SAMPLES] {retained}/{rows} retained; {int(excluded.sum())} globally excluded", flush=True)
         print(f"[CLEAN STORAGE] estimated additional {needed / 1024**3:.2f} GiB; available {free / 1024**3:.2f} GiB", flush=True)
         if free < needed:
             raise RuntimeError(f"Insufficient free storage for cleaned outputs: estimated additional {needed / 1024**3:.2f} GiB, available {free / 1024**3:.2f} GiB. Keep inputs/caches and free space or choose --outdir on another disk.")
@@ -433,7 +433,7 @@ def clean_dataset(dataset_dir="data/processed/enhanced_1998_2025", *, outdir="da
 
 
 def validate_cleaned_dataset(dataset_dir, *, allow_verifying=False):
-    """Verify the gap-free cohort, metadata, provenance, values and audit files."""
+    """Verify the gap-free sample set, metadata, provenance, values and audit files."""
     root = Path(dataset_dir)
     manifest_path = root / "dataset_manifest.json"
     if not manifest_path.is_file():
@@ -504,7 +504,7 @@ def validate_cleaned_dataset(dataset_dir, *, allow_verifying=False):
         else:
             pd.testing.assert_frame_equal(metadata, current_metadata, check_dtype=False, check_exact=True)
         if not q.sample_id.equals(mapping.sample_id) or not q.source_row_index.equals(mapping.source_row_index):
-            raise ValueError(f"Cleaned identifiers/source rows differ from the retained cohort: {feature}")
+            raise ValueError(f"Cleaned identifiers/source rows differ from the retained samples: {feature}")
         values = frame[feature_columns(feature)].to_numpy(dtype=float)
         sanitized, _ = sanitize_values(values, feature)
         if not np.isfinite(sanitized).all():

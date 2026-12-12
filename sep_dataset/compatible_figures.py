@@ -195,7 +195,7 @@ def _plot_profile(stats: pd.DataFrame, feature: str, band: int, outdir: Path, pl
         ax.plot(x, mean, color=color, lw=1.7, label="{} (n={})".format(label, int(stats[group + "_n"].max())))
         ax.fill_between(x, mean-ci, mean+ci, color=color, alpha=0.22)
     ax.set(xlim=(24, 0), xlabel="Hours before flare onset", ylabel="{} ({})".format(FEATURE_LABELS[feature], UNITS[feature]),
-           title="{}: >{} MeV SEP cohort".format(DISPLAY_NAMES[feature], band))
+           title="{}: >{} MeV SEP samples".format(DISPLAY_NAMES[feature], band))
     ax.grid(alpha=0.25)
     ax.legend(frameon=False, loc="best")
     _save(fig, outdir / "curves_{}_gt{}".format(DISPLAY_NAMES[feature], band), plt, artifacts)
@@ -253,7 +253,7 @@ def _plot_pca(pca: dict, labels: np.ndarray, metadata: pd.DataFrame, feature: st
     ax.bar(np.arange(1, len(variance)+1), variance, color="#53848e", label="Individual")
     ax.plot(np.arange(1, len(variance)+1), np.cumsum(variance), "o-", color="#b36b28", label="Cumulative")
     ax.set(xlabel="Principal component", ylabel="Explained variance ratio", ylim=(0, 1.03),
-           title="{}: PCA variance (>{} MeV SEP cohort)".format(name, band))
+           title="{}: PCA variance (>{} MeV SEP samples)".format(name, band))
     ax.legend(frameon=False)
     _save(fig, outdir / (name + "_pca_scree"), plt, artifacts)
     if len(variance) >= 2:
@@ -263,12 +263,12 @@ def _plot_pca(pca: dict, labels: np.ndarray, metadata: pd.DataFrame, feature: st
             ax.scatter(pca["scores"][select, 0], pca["scores"][select, 1], s=13, alpha=0.6,
                        c=color, linewidths=0, rasterized=True, label="{} (n={})".format(title, int(select.sum())))
         ax.set(xlabel="PC1 ({:.2%})".format(variance[0]), ylabel="PC2 ({:.2%})".format(variance[1]),
-               title="{}: PCA (>{} MeV SEP cohort)".format(name, band))
+               title="{}: PCA (>{} MeV SEP samples)".format(name, band))
         ax.legend(frameon=False)
         _save(fig, outdir / (name + "_pca_scatter_pc1_pc2"), plt, artifacts)
     fig, ax = plt.subplots(figsize=(10, 4.5))
     im = ax.imshow(pca["components"], aspect="auto", cmap="coolwarm", extent=[24, 0, len(variance)+0.5, 0.5])
-    ax.set(xlabel="Hours before flare onset", ylabel="Principal component", title="{}: PCA component weights (>{} MeV SEP cohort)".format(name, band))
+    ax.set(xlabel="Hours before flare onset", ylabel="Principal component", title="{}: PCA component weights (>{} MeV SEP samples)".format(name, band))
     fig.colorbar(im, ax=ax, label="Component weight")
     _save(fig, outdir / (name + "_pca_loadings_heatmap"), plt, artifacts)
 
@@ -505,7 +505,7 @@ def _run_tsne(values: np.ndarray, labels: np.ndarray, metadata: pd.DataFrame, fe
     for label, color, title in ((0, "#7c8d9f", "NSEP"), (1, "#d94b4b", "SEP >{} MeV".format(band))):
         mask = labels[valid] == label
         ax.scatter(embedding[mask, 0], embedding[mask, 1], s=12, alpha=0.65, c=color, linewidths=0, label="{} (n={})".format(title, int(mask.sum())), rasterized=True)
-    ax.set(xlabel="t-SNE 1", ylabel="t-SNE 2", title="{}: t-SNE (>{} MeV SEP cohort)".format(DISPLAY_NAMES[feature], band))
+    ax.set(xlabel="t-SNE 1", ylabel="t-SNE 2", title="{}: t-SNE (>{} MeV SEP samples)".format(DISPLAY_NAMES[feature], band))
     ax.legend(frameon=False)
     _save(fig, outdir / (DISPLAY_NAMES[feature] + "_tsne_2d"), plt, artifacts)
     return {"status": "complete", "plotted_samples": len(valid), "input_samples": len(values), "random_state": random_state,
@@ -544,11 +544,11 @@ def run_compatible_figures(dataset_dir, outdir, bands: Sequence[int] = (5, 10, 3
         "created_utc": datetime.now(timezone.utc).isoformat(),
         "workflow": "GOES-only full-window comparisons",
         "step_minutes": STEP_MINUTES, "steps": STEPS,
-        "proton_channel_definition": "Differential instrument channels; reference energies and nominal bands are instrument-specific and retained from the source metadata below. Modern estimates require documented legacy-response calibration. The integral thresholds selecting SEP display cohorts are separate quantities.",
+        "proton_channel_definition": "Differential instrument channels; reference energies and nominal bands are instrument-specific and retained from the source metadata below. Modern estimates require documented legacy-response calibration. The integral thresholds selecting SEP sample groups displayed in the figures are separate quantities.",
         "alignment": "FlrOnset ceil to 5 minutes; bins from -24h to -5min relative to aligned onset",
         "time_axis_note": "The physical lookback axis spans 24 hours to 5 minutes before the flare onset rounded up to the five-minute grid. A separate evenly spaced 24-to-0-hour coordinate is exported in statistical tables and is not used for plotting.",
         "band_selection": {str(b): {"peak_column": BAND_SELECTION[b][0], "minimum_peak_pfu": BAND_SELECTION[b][1]} for b in bands},
-        "band_selection_note": "SEP cohorts require event_type=1 and an integral peak flux of at least 5, 10, 5, 5 and 5 pfu in the >5, >10, >30, >60 and >100 MeV channels, respectively. These cohorts may overlap and are separate from the differential predictor channels.",
+        "band_selection_note": "SEP sample groups require event_type=1 and an integral peak flux of at least 5, 10, 5, 5 and 5 pfu in the >5, >10, >30, >60 and >100 MeV channels, respectively. These sample groups may overlap and are separate from the differential predictor channels.",
         "figure_presentation": "Mean profiles show shaded pointwise 95% confidence intervals; statistical tests and source notes are retained in audit tables rather than drawn on figures.",
         "control_selection": "All flare samples with event_type=0 in the supplied release form the NSEP control group.",
         "statistics": {"ci": "normal 1.959963984540054*SEM, pointwise", "test": "two-sided Welch t test per time column",
@@ -581,7 +581,7 @@ def run_compatible_figures(dataset_dir, outdir, bands: Sequence[int] = (5, 10, 3
         elif enhanced and feature in PROTON_FEATURES:
             note = "EPS/EPEAD measurements and SGPS estimates at the reported reference energies; detector responses differ"
         if cleaned:
-            note = (note + "; " if note else "") + "Partial windows interpolated/edge-filled; shared cohort excludes wholly unavailable feature rows"
+            note = (note + "; " if note else "") + "Partial windows interpolated/edge-filled; samples with a wholly unavailable feature are excluded"
         frame.attrs["source_note"] = note
         audit_path = dataset_dir / "quality" / (feature + "_quality.csv")
         row_audit = None

@@ -1,4 +1,4 @@
-"""The seven-feature cohort is selected using GOES measurements alone."""
+"""The seven-feature sample set is selected using GOES measurements alone."""
 import json
 
 import numpy as np

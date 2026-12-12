@@ -234,7 +234,7 @@ def _feature_sources(records: list[dict], feature: str) -> list[dict]:
 
 
 def _collect_historical_feature(feature, metadata, outdir, cache):
-    """Collect newly added channels on the unchanged historical flare cohort."""
+    """Collect newly added channels on the unchanged historical flare samples."""
     from .legacy_protons import LegacyProtonStore, NEW_HISTORICAL_FEATURES, SELECTION_POLICY
     if feature not in NEW_HISTORICAL_FEATURES:
         raise ValueError("Historical direct collection is reserved for P3/P7")
@@ -409,7 +409,7 @@ def validate_dataset(dataset_dir: str | Path) -> dict:
     labels = json.loads((root / "label_checkpoint.json").read_text())
     for filename, digest in labels["sha256"].items():
         if file_sha256(root / filename) != digest:
-            raise ValueError(f"Label/cohort checksum mismatch: {filename}")
+            raise ValueError(f"Label/sample checksum mismatch: {filename}")
     extension = pd.read_csv(root / "extension_samples.csv", float_precision="round_trip", low_memory=False)
     if [r["feature"] for r in manifest["feature_files"]] != list(FEATURES):
         raise ValueError("Manifest must contain the seven GOES features in order")

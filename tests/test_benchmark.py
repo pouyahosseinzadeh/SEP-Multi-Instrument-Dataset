@@ -33,7 +33,7 @@ def test_undefined_auc_and_precision_are_unavailable_not_artificial_zeros():
     assert np.isnan(result["TSS"])
     assert np.isnan(result["Precision"])
     assert "ROC_AUC" in result["undefined_metrics"]
-    # No predicted positives is a valid failure on a two-class test cohort.
+    # No predicted positives is a valid failure on a two-class test sample set.
     result = bm.classification_metrics([0, 1], [.1, .1])
     assert result["F1"] == 0 and result["TSS"] == 0
     assert np.isnan(result["Precision"])

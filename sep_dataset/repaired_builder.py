@@ -246,7 +246,7 @@ def repair_dataset(dataset_dir="data/goes_1998_2025/native", *,
         already = sum(p.stat().st_size for p in output.glob("*_filled.csv")) + sum(p.stat().st_size for p in (output / "quality").glob("*_quality.csv"))
         needed = max(0, int(estimated - already))
         free = shutil.disk_usage(output).free
-        print("[REPAIR COHORT] {}/{} retained; {} excluded".format(retained, rows, rows-retained), flush=True)
+        print("[SELECT SAMPLES] {}/{} retained; {} excluded".format(retained, rows, rows-retained), flush=True)
         print("[REPAIR STORAGE] estimated additional {:.2f} GiB; available {:.2f} GiB".format(needed/1024**3, free/1024**3), flush=True)
         if free < needed:
             raise RuntimeError("Insufficient free storage for repaired outputs: need approximately {:.2f} additional GiB; {:.2f} GiB available. Free space or select --outdir on another disk.".format(needed/1024**3, free/1024**3))
@@ -446,7 +446,7 @@ def _validate_overlap_audit(root, manifest, mapping, exclusions, metadata, ident
     combined_onsets = pd.to_datetime(combined.FlrOnset, utc=True, format="mixed")
     source_onsets = pd.to_datetime(source.FlrOnset, utc=True, format="mixed")
     if not np.array_equal(combined_onsets, source_onsets) or not np.array_equal(combined.event_type, source.event_type):
-        raise ValueError("Temporal overlap source onsets or labels disagree with the cohort")
+        raise ValueError("Temporal overlap source onsets or labels disagree with the sample group")
     expected.insert(1, "nsep_sample_id", combined.loc[expected.source_row_index, "sample_id"].to_numpy())
     expected.insert(6, "witness_sep_sample_id", combined.loc[expected.witness_sep_source_row_index, "sample_id"].to_numpy())
     removed = exclusions.set_index("source_row_index")

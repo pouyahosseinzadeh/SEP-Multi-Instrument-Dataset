@@ -1,4 +1,4 @@
-"""End-to-end cohort, identity, source-gate and preservation checks."""
+"""End-to-end sample selection, identity, source-gate and preservation checks."""
 import json
 from pathlib import Path
 
@@ -104,7 +104,7 @@ def test_repair_restores_raw_absence_and_excludes_whole_median_without_source_wr
         assert q.sample_id.tolist() == ["flare-2", "flare-3"]
         assert q.canonical_flare_id.nunique() == 2
         assert q.missing_points_after.eq(0).all()
-    # Supplied source anchors survive unchanged after shared-cohort selection.
+    # Supplied source anchors survive unchanged after shared sample selection.
     final_xs = read_feature(output, "Xs")
     assert final_xs.loc[1, columns("Xs")[10]] == 11
     assert final_xs.loc[1, columns("Xs")[280]] == 281

@@ -1,4 +1,4 @@
-"""Flare cohorts and observed SEP labels for the GOES-only project.
+"""Flare samples and observed SEP labels for the GOES-only project.
 
 The baseline CSV is never relabelled here.  The extension follows MEMPSEP-III
 sections 3--4 (https://arxiv.org/pdf/2310.15390): SWPC C/M/X flares, a six-hour
@@ -88,7 +88,7 @@ def _number(value: object) -> float:
 
 
 def parse_hek_flares(records: list[dict]) -> pd.DataFrame:
-    """Keep the original C/M/X cohort and real reported flare metadata."""
+    """Keep the original C/M/X flare samples and real reported flare metadata."""
     rows = []
     for record in records:
         if str(record.get("frm_name", "")).upper() != "SWPC":
@@ -142,7 +142,7 @@ def parse_hek_flares(records: list[dict]) -> pd.DataFrame:
 def fetch_goes_flares(start: object, end: object, cache_dir: str | Path) -> pd.DataFrame:
     """Fetch monthly SWPC/GOES C/M/X flares, including a six-hour boundary halo.
 
-    ``_in_requested_range`` marks the requested cohort.  Halo flares participate
+    ``_in_requested_range`` marks the requested samples.  Halo flares participate
     in attribution across year/month boundaries but are not returned as labelled
     target samples by :func:`label_flare_events`.
     """
@@ -152,7 +152,7 @@ def fetch_goes_flares(start: object, end: object, cache_dir: str | Path) -> pd.D
     records: list[dict] = []
     for month in iter_month_starts(halo_first, halo_stop):
         low, high = max(month, halo_first), min(next_month(month), halo_stop)
-        print(f"[INFO] GOES flare cohort: {low:%Y-%m-%d} through {high:%Y-%m-%d}", flush=True)
+        print(f"[INFO] GOES flare samples: {low:%Y-%m-%d} through {high:%Y-%m-%d}", flush=True)
         page, seen_pages = 1, set()
         while True:
             params = {
@@ -246,7 +246,7 @@ def label_flare_events(
     work = flares.copy().reset_index(drop=True)
     work["FlrOnset"] = pd.to_datetime(work["FlrOnset"], utc=True, errors="coerce")
     if work["FlrOnset"].isna().any():
-        raise ValueError("Flare cohort contains invalid onsets")
+        raise ValueError("Flare sample set contains invalid onsets")
     work = work.sort_values("FlrOnset").reset_index(drop=True)
     fixed_flux = _prepare_flux(proton_flux_df) if proton_flux_df is not None else None
     month_cache: dict[str, pd.DataFrame] = {}

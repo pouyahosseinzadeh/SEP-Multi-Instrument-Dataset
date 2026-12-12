@@ -157,7 +157,7 @@ def apply_historical_masks(frame, quality, feature, bundle):
     keys = _keys(frame.iloc[positions]).tolist()
     expected = bundle["keys"]
     if len(keys) != len(expected) or set(keys) != set(expected):
-        raise ValueError("Repair needs the complete unfiltered historical cohort; raw mask identities do not match")
+        raise ValueError("Repair needs the complete unfiltered historical sample set; raw mask identities do not match")
     lookup = {key: row for row, key in enumerate(keys)}
     order = np.array([lookup[key] for key in expected])
     record = bundle["features"][feature]

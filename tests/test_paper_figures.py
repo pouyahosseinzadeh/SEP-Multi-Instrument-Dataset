@@ -163,7 +163,7 @@ class PaperFigureTests(unittest.TestCase):
             # Processing definitions remain in machine-readable methods rather
             # than leaking revision/audit vocabulary into publication figures.
             figure_text = "\n".join(artist_text).lower()
-            for development_term in ("saved", "offline", "audited", "retained", "revision",
+            for development_term in ("cohort", "saved", "offline", "audited", "retained", "revision",
                                      "_published", "_extension", "native units"):
                 self.assertNotIn(development_term, figure_text)
             self.assertIn("1998–2013", artist_text)

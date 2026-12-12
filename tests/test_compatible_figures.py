@@ -171,14 +171,23 @@ class CompatibleFigureTests(unittest.TestCase):
             # tables without printing methods footnotes across every figure.
             (dataset / "dataset_manifest.json").write_text(json.dumps({"workflow": "repaired_goes_feature_release_v1"}))
             from matplotlib.figure import Figure
+            from sep_dataset import compatible_figures
             drawn_text = []
             original_text = Figure.text
+            original_save = compatible_figures._save
 
             def record_text(fig, x, y, text, *args, **kwargs):
                 drawn_text.append(str(text))
                 return original_text(fig, x, y, text, *args, **kwargs)
 
-            with patch.object(Figure, "text", record_text):
+            def record_labels(fig, base, plt, artifacts):
+                for ax in fig.axes:
+                    drawn_text.extend([ax.get_title(), ax.get_xlabel(), ax.get_ylabel()])
+                    if ax.get_legend() is not None:
+                        drawn_text.extend(item.get_text() for item in ax.get_legend().get_texts())
+                return original_save(fig, base, plt, artifacts)
+
+            with patch.object(Figure, "text", record_text), patch.object(compatible_figures, "_save", side_effect=record_labels):
                 result = run_compatible_figures(dataset, root / "figures", bands=(5, 10), features=("Xl",))
             manifest = json.loads(Path(result["manifest"]).read_text())
             self.assertEqual(manifest["features"]["Xl"]["bands"]["10"]["sep_samples"], 4)
@@ -198,7 +207,8 @@ class CompatibleFigureTests(unittest.TestCase):
                 np.testing.assert_allclose(stats.q_value_bh_within_feature_band, adjust_pvalues_bh(stats.p_value))
                 self.assertIn("source_definition_note", stats.columns)
             rendered = "\n".join(drawn_text).lower()
-            for phrase in ("pointwise cis", "bh correction across", "raw welch", "bh q <", "legacy measurements + flagged", "partial windows interpolated/edge-filled"):
+            self.assertIn("Xl: >10 MeV SEP samples", drawn_text)
+            for phrase in ("cohort", "pointwise cis", "bh correction across", "raw welch", "bh q <", "legacy measurements + flagged", "partial windows interpolated/edge-filled"):
                 self.assertNotIn(phrase, rendered)
             scores = pd.read_csv(root / "figures" / "figs_gt10" / "Xl_pca_scores.csv")
             self.assertEqual(scores.sample_id.iloc[0], "sample0")
