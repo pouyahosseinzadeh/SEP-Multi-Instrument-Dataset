@@ -212,6 +212,29 @@ def test_official_noaa_fixed_width_fields_provide_actual_candidates_and_provenan
     assert result.attrs["annual_report"]["format_url"].endswith("xraydatareports.pro")
 
 
+def test_real_1998_alternate_station_record_is_preserved():
+    # Physical line 1440 of the official 1998 annual report, retained verbatim.
+    record = "31403980901  0701 0722 0713 S23E38SF                       C 28    GOES 3.3E-03  8323"
+    result = ul.parse_noaa_xrs_report(_noaa_record(year=1998) + "\n" + record, year=1998)
+    row = result.iloc[1]
+    assert row.FlrOnset == pd.Timestamp("1998-09-01T07:01:00Z")
+    assert row.Flrmaxtime == pd.Timestamp("1998-09-01T07:13:00Z")
+    assert row.Flrendtime == pd.Timestamp("1998-09-01T07:22:00Z")
+    assert row.xrsclass == "C2.8" and row["Peak Flux"] == pytest.approx(2.8e-6)
+    assert row._source_station_code == "403" and row._source_report_type == "31"
+    assert row._source_record_line == 2
+    assert result.attrs["annual_report"]["station_record_counts"] == {"777": 1, "403": 1}
+
+
+@pytest.mark.parametrize("prefix,source", [("32403", "GOES"), ("31A03", "GOES"), ("31403", "TEST")])
+def test_alternate_station_still_requires_xrs_type_and_goes_source(prefix, source):
+    record = list(_noaa_record())
+    record[:5] = prefix
+    record[67:71] = source
+    with pytest.raises(ul.CandidateCoverageError):
+        ul.parse_noaa_xrs_report("".join(record), year=2008)
+
+
 def test_noaa_times_roll_over_at_midnight_without_creating_negative_durations():
     result = ul.parse_noaa_xrs_report(_noaa_record(start="2355", end="0020", peak="0008"), year=2008)
     row = result.iloc[0]
@@ -229,6 +252,19 @@ def test_a_verified_annual_report_with_only_small_flares_is_distinct_from_missin
     for text in ("", "<html>not found</html>", _noaa_record(year=2009), _noaa_record(start="2399")):
         with pytest.raises(ul.CandidateCoverageError):
             ul.parse_noaa_xrs_report(text, year=2008)
+
+
+def test_alternate_station_report_reuses_verified_cache(tmp_path):
+    body = "31403980901  0701 0722 0713 S23E38SF                       C 28    GOES 3.3E-03  8323\n"
+    calls = []
+    def download(url):
+        calls.append(url)
+        return body.encode("ascii")
+    first = ul.fetch_noaa_xrs_flares("1998-09-01", "1998-09-01", tmp_path, downloader=download)
+    second = ul.fetch_noaa_xrs_flares("1998-09-01", "1998-09-01", tmp_path, downloader=download)
+    assert len(calls) == 1 and len(second) == 1
+    pd.testing.assert_frame_equal(first, second)
+    assert second.attrs["source_records"][0]["station_record_counts"] == {"403": 1}
 
 
 def test_noaa_cache_is_verified_reused_and_traced_by_sha256(tmp_path):

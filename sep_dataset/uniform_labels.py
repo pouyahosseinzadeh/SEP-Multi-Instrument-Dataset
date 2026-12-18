@@ -47,11 +47,13 @@ def parse_noaa_xrs_report(text, *, year, source_url=None):
     The official format uses columns 6--11 for YYMMDD, 14--17 for
     onset, 19--22 for end, 24--27 for peak, 60/62--63 for GOES class
     and tenths, 73--80 for XRS fluence in J/m², and 81--85 for region.
-    All records (including B flares) are validated before selecting C/M/X.
+    Columns 1--2 are report type 31; columns 3--5 are a reporting station,
+    not necessarily 777 (the 1998 archive also contains 403). The GOES
+    source field and all required fields are validated before selecting C/M/X.
     A blank, HTML, malformed, or wrong-year response is never a zero-flare
     observation. Positions and regions remain missing when not reported.
     """
-    rows, total_records = [], 0
+    rows, total_records, station_counts = [], 0, {}
     source_url = source_url or NOAA_XRS_URL + "goes-xrs-report_{}.txt".format(year)
     if isinstance(text, bytes):
         text = text.decode("ascii")
@@ -59,8 +61,11 @@ def parse_noaa_xrs_report(text, *, year, source_url=None):
         if not line.strip(" \t\r\n\x1a"):
             continue
         try:
-            if len(line) < 63 or line[:5] != "31777" or not line[5:11].isdigit():
+            if (len(line) < 71 or not re.fullmatch(r"31[0-9]{3}", line[:5])
+                    or not re.fullmatch(r"[0-9]{6}", line[5:11])):
                 raise ValueError("Not a NOAA GOES XRS fixed-width record")
+            if line[67:71] != "GOES":
+                raise ValueError("NOAA XRS record lacks the GOES source indicator")
             if int(line[5:7]) != int(year) % 100:
                 raise ValueError("Record year differs from annual report year")
             day = pd.Timestamp(year=int(year), month=int(line[7:9]), day=int(line[9:11]), tz="UTC")
@@ -76,6 +81,8 @@ def parse_noaa_xrs_report(text, *, year, source_url=None):
                 raise ValueError("Missing or invalid GOES class")
             class_name = "{}{:.1f}".format(major, int(tenths) / 10.)
             total_records += 1
+            station = line[2:5]
+            station_counts[station] = station_counts.get(station, 0) + 1
             if major not in "CMX":
                 continue
             lat = lon = np.nan
@@ -101,6 +108,7 @@ def parse_noaa_xrs_report(text, *, year, source_url=None):
                 "noaa_active_region": int(region) if region else np.nan,
                 "_flare_id": "NOAA-XRS-{}-{}".format(year, line_number),
                 "_source_url": source_url, "_source_record_line": line_number,
+                "_source_report_type": line[:2], "_source_station_code": station,
                 "_peak_flux_basis": "reported_GOES_class",
             })
         except (ValueError, TypeError, OverflowError) as exc:
@@ -111,6 +119,7 @@ def parse_noaa_xrs_report(text, *, year, source_url=None):
     frame.attrs["annual_report"] = {"year": int(year), "source_url": source_url,
                                     "format_url": NOAA_XRS_FORMAT_URL,
                                     "total_verified_records": total_records,
+                                    "report_type": "31", "station_record_counts": station_counts,
                                     "selected_C_M_X_records": len(frame)}
     return frame
 
