@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from .compatible_builder import _atomic_csv, _atomic_json, file_sha256, window_index
+from .compatible_baseline import assert_metadata_equal
 from .compatible_sources import CompatibleSourceStore, LEGACY_END, PROTON_FEATURES
 from .enhanced_builder import feature_columns
 from .flare_integrity import normalize_noaa_region
@@ -128,7 +129,10 @@ class ScienceAdapter:
         feature = entry["feature"]
         if list(old.columns) != self.columns + feature_columns(feature) or len(old_q) != self.original_rows:
             raise ValueError("Original repair adapter changed source schema")
-        pd.testing.assert_frame_equal(old[self.columns], self.old_metadata, check_dtype=False, check_exact=True)
+        # Historical feature CSVs serialize scalar metadata at slightly
+        # different precision. Use the established metadata-only policy;
+        # labels, identities, dates, missingness and later years stay exact.
+        assert_metadata_equal(old[self.columns], self.old_metadata)
         source = old[feature_columns(feature)].to_numpy(dtype=float)
         source_masks = np.array([list(str(v)) for v in old_q.point_status], dtype="U1")
         if source.shape != source_masks.shape or source.shape != (self.original_rows, 288):

@@ -92,6 +92,47 @@ def test_old_masks_are_restored_under_old_labels_before_reordering(tmp_path, mon
     assert adapter.config == config
 
 
+@pytest.mark.parametrize("feature", ("Xs", "Xl", "P3", "P4", "P5", "P6", "P7"))
+def test_historical_scalar_csv_rounding_allows_reuse_without_changing_values(tmp_path, monkeypatch, feature):
+    old = pd.DataFrame({"FlrOnset": ["2005-06-01 12:00:00"], "event_type": [0],
+                        "noaa_active_region": [10001.], "Rise Time": [0.18333333333333332]})
+    new = old.copy(); new.event_type = 1
+    adapter, base, _ = fixture(tmp_path, monkeypatch, old=old, new=new)
+    digest = file_sha256(tmp_path / "Xl.csv")
+    base.metadata.loc[0, "Rise Time"] = 0.1833333333333333
+    source = base.metadata.copy(deep=True)
+    expected = np.arange(288, dtype=float) / 100 + 1
+    frame, quality = adapter.read_feature({"feature": feature}, adapter.columns, 1)
+    values = frame[feature_columns(feature)].to_numpy()[0]
+    valid = np.arange(288) != 4
+    np.testing.assert_array_equal(values[valid], expected[valid])
+    assert frame["Rise Time"].iloc[0] == new["Rise Time"].iloc[0]
+    assert frame.event_type.tolist() == [1] and quality.uniform_original_event_types.tolist() == ["[0]"]
+    pd.testing.assert_frame_equal(base.metadata, source, check_exact=True)
+    pd.testing.assert_frame_equal(adapter.old_metadata, old, check_exact=True)
+    assert file_sha256(tmp_path / "Xl.csv") == digest
+
+
+@pytest.mark.parametrize("column,value", [("Rise Time", 0.19), ("Rise Time", np.nan),
+    ("event_type", 1), ("FlrOnset", "2005-06-01 12:00:01"), ("noaa_active_region", 10002.)])
+def test_source_metadata_mismatches_still_block_reuse(tmp_path, monkeypatch, column, value):
+    old = pd.DataFrame({"FlrOnset": ["2005-06-01 12:00:00"], "event_type": [0],
+                        "noaa_active_region": [10001.], "Rise Time": [0.18333333333333332]})
+    adapter, base, _ = fixture(tmp_path, monkeypatch, old=old, new=old)
+    base.metadata.loc[0, column] = value
+    with pytest.raises(AssertionError):
+        adapter.read_feature({"feature": "P6"}, adapter.columns, 1)
+
+
+def test_later_source_metadata_rounding_is_not_silently_accepted(tmp_path, monkeypatch):
+    old = pd.DataFrame({"FlrOnset": ["2015-06-01 12:00:00"], "event_type": [0],
+                        "noaa_active_region": [10001.], "Rise Time": [0.18333333333333332]})
+    adapter, base, _ = fixture(tmp_path, monkeypatch, old=old, new=old)
+    base.metadata.loc[0, "Rise Time"] = 0.1833333333333333
+    with pytest.raises(AssertionError):
+        adapter.read_feature({"feature": "Xs"}, adapter.columns, 1)
+
+
 def test_unknown_original_provenance_is_not_renamed_measured(tmp_path, monkeypatch):
     adapter, _, calls = fixture(tmp_path, monkeypatch, proof=False)
     _, q = adapter.read_feature({"feature": "P6"}, adapter.columns, 3)
