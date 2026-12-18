@@ -36,34 +36,24 @@ These subsets can overlap. Each comparison uses the retained NSEP controls. A po
 
 ## Run the complete workflow
 
-Download the latest repository ZIP from GitHub and extract it on the server, or update an existing Git checkout. Use the updated code with the new GOES work and output folders below. The scripts do not delete previous datasets.
-
-From the repository folder:
+From the existing repository folder, after placing the current code there:
 
 ```bash
 bash scripts/setup_env.sh
-bash scripts/run_fresh_project.sh
+bash scripts/run_scientific_project.sh
 ```
 
-The setup script installs dependencies into `.venv`; administrator privileges are not required. The build script collects observations, applies the bundled response calibrations, selects the same flare samples across all features, fills supported partial gaps and validates the finished release. Historical availability masks and the compressed flare catalog are included in this repository; no separate availability ZIP is required.
+The setup script uses `.venv` without administrator privileges. The workflow reuses the complete native acquisition in `data/goes_1998_2025/native` and the existing source cache. It collects that acquisition only if its manifest is absent. It then recalculates labels for **all years**, supplements the missing historical candidate years, recovers missing native predictor observations and produces new aligned files and figures. Previous datasets are retained. It downloads only source files absent from the relevant verified caches; collecting the historical labeling observations and missing windows requires network access.
 
-To reuse a previous source cache while keeping the new work and outputs separate:
+Resume an interruption by running the same command with the same paths. Labeling and feature outputs have separate checksum checkpoints. The script logs to `logs/`. Keep the complete native acquisition, its `quality/` and `continuation_audit/` directories, and source caches; selected final CSVs alone cannot restore excluded samples.
+
+Equivalent separate commands, useful for inspecting each stage:
 
 ```bash
-bash scripts/run_fresh_project.sh \
-  --cache-dir data/fresh_1998_2025/cache
+.venv/bin/python -u -m sep_dataset.cli science-build
+.venv/bin/python -m sep_dataset.cli validate --dataset-dir data/processed/goes_uniform_1998_2025
+.venv/bin/python -u -m sep_dataset.cli plot --dataset-dir data/processed/goes_uniform_1998_2025 --outdir reports/figures_goes_uniform_1998_2025
 ```
-
-Use this option only if that cache folder exists. New P3/P7 historical observations still have to be acquired. Existing incomplete or incompatible parsed caches are checked before reuse.
-
-The equivalent Python commands are:
-
-```bash
-.venv/bin/python -u -m sep_dataset.cli build --end-date 2025-12-31
-.venv/bin/python -m sep_dataset.cli validate
-```
-
-To resume an interrupted build, run the same command again with the same paths and configuration. Checksummed completed stages are reused. Build logs are written to `logs/` when using the shell script.
 
 Output locations:
 
@@ -71,13 +61,15 @@ Output locations:
 |---|---|
 | `data/goes_1998_2025/compatible/` | Historical and extension predictor acquisition, with raw availability |
 | `data/goes_1998_2025/native/` | Immutable acquisition files and checksummed native SGPS evidence |
-| `data/processed/goes_1998_2025/` | Seven validated, aligned feature CSVs and quality audits |
+| `data/goes_uniform_1998_2025/` | Full-period observed-label checkpoints and candidate/source audits |
+| `data/processed/goes_uniform_1998_2025/` | Seven aligned feature CSVs, uniform labels, recovery and quality audits |
+| `reports/figures_goes_uniform_1998_2025/` | Figures and numerical tables from the new files |
 | `logs/` | Build and validation logs |
 
 Work and output locations can be placed on another disk:
 
 ```bash
-bash scripts/run_fresh_project.sh \
+bash scripts/run_scientific_project.sh \
   --work-dir /path/to/storage/goes_work \
   --outdir /path/to/storage/goes_release
 ```
@@ -89,15 +81,15 @@ Pass the same paths on resume. Subsequent validation and plotting commands accep
 After the build completes:
 
 ```bash
-.venv/bin/python -u -m sep_dataset.cli plot
+.venv/bin/python -u -m sep_dataset.cli plot --dataset-dir data/processed/goes_uniform_1998_2025 --outdir reports/figures_goes_uniform_1998_2025
 ```
 
-Figures and numerical tables are saved under **`reports/figures_goes_1998_2025/`**. The output includes sample coverage, energy-subset counts, 24-hour examples, SEP/NSEP profiles, PCA, feature distributions, correlations and yearly proton/source-quality diagnostics. Figures are exported as PDF and PNG. Only the seven supported GOES features are included.
+Figures and numerical tables are saved under **`reports/figures_goes_uniform_1998_2025/`**. They include sample coverage, energy-subset counts, 24-hour examples, SEP/NSEP profiles, PCA, feature distributions, correlations and yearly source-quality diagnostics. Figures are exported as PDF and PNG. Only the seven GOES features are included. Running `plot` does not collect data.
 
 Optional univariate model evaluation:
 
 ```bash
-.venv/bin/python -u -m sep_dataset.cli plot --with-models --n-jobs 1
+.venv/bin/python -u -m sep_dataset.cli plot --dataset-dir data/processed/goes_uniform_1998_2025 --outdir reports/figures_goes_uniform_1998_2025 --with-models --n-jobs 1
 ```
 
 This adds Random Forest and Time Series Forest evaluations for each predictor: 14 model cases with compact metric, ROC and precision–recall figures. Metrics include TSS, HSS, F1, precision, recall, ROC AUC and average precision. Training, validation and test intervals are separated chronologically, with overlap controls and validation-selected decision thresholds. Model results are empirical evaluations, not evidence that every instrument measurement is interchangeable.
@@ -112,18 +104,32 @@ data collection is not repeated. Keep the existing `models/cases/` folder.
 To rerun only the models:
 
 ```bash
-.venv/bin/python -u -m sep_dataset.cli benchmark --n-jobs 1
+.venv/bin/python -u -m sep_dataset.cli benchmark --dataset-dir data/processed/goes_uniform_1998_2025 --outdir reports/figures_goes_uniform_1998_2025/models --n-jobs 1
 ```
 
-To regenerate figures from an existing completed seven-feature release, run `plot` directly. Figures and numerical tables are written to `reports/figures_goes_1998_2025/`; acquisition is not repeated.
+Use the new output paths for the new labels and membership. Prediction checkpoints from a different dataset are not interchangeable.
 
 ## Construction and quality control
 
-The 1998–2013 flare samples and binary labels are inherited from the published MEMSEP data. Xs, Xl and P4–P6 use checksummed historical feature files; their original raw availability is restored before final selection. P3 and P7 are collected directly from NOAA's historical EPS/EPEAD archive on the same flare samples. Monthly spacecraft choices, quality criteria and source-file checksums are recorded. Older EPS products lack per-sample quality flags; their available checks are documented without claiming unavailable quality information.
+Historical flare metadata and verified predictor observations are reused from MEMSEP. Original labels are retained as comparison records; **they are recomputed from measured integral flux using the same procedure in 1998–2013 and 2014–2025**. Missing labeling observations produce an unresolved exclusion, never an assumed NSEP. One competing flare is assigned to an observed enhancement; the labeling audit records competing flares and incomplete episode coverage. NSEP input windows sharing any five-minute bin with any source SEP input window are removed globally.
 
-For 2014–2025, the pipeline obtains the flare samples and labels extension samples from GOES observations. Competing-flare assignment is applied to this extension; historical flare–SEP associations are retained. Across all source samples, retained physical flare identities are unique and NSEP input windows sharing any five-minute bin with a source SEP input window are excluded. This cross-class rule does not require SEP windows to be mutually disjoint or establish one flare per enhancement for the historical catalog.
+The inherited input had 822 samples in 2005–2007 whose P6 windows were entirely unavailable, and no candidate flares in 2008–2009. These are two different input problems, not evidence of five years without solar activity. Native NOAA observations backfill missing historical slots while preserving existing measured anchors. Official annual NOAA lists supply 9 C/M/X candidates in 2008 and 28 in 2009 before observed-label and predictor-quality checks. `uniform_label_audit.csv`, `source_recovery_by_year.csv`, `cohort_counts.csv` and `exclusions.csv` establish the resulting annual coverage. No final retention counts are claimed before this workflow is run. Some historical corrected integral high-energy channels are unavailable even when differential predictors are measured; those peak fields remain missing.
+
+Monthly spacecraft choices, source checksums and quality criteria are recorded. Older EPS files lack per-sample quality flags; finite nonnegative values and documented sentinels are checked without claiming unavailable flags. Native measurements from different satellites retain their response and calibration differences.
 
 Modern proton measurements are processed using source-specific, nonnegative spectral-response models trained against simultaneous observations and tested on held-out whole days. The calibration bank records its source identity, coefficients, validation metrics, tested spectral domain and any bridge lineage. Matching a previously calibrated reference is identified separately from comparison against observed legacy measurements. The 95% validation-coverage gate uses all requested bins for the direct reference; for a bridge, it uses the subset with available simultaneous parent-reference estimates. Parent-reference coverage is reported separately: it covers about 74.4% of the planned event-validation bins in the packaged GOES-16 L1b and GOES-18 L2 bridge tests. Passing the conditional bridge gate does not mean 95% of that full event pool was supported. Failed fits are excluded from the usable bank and retained for inspection.
+
+An initial six-day measured-reference check identified a P3 quiet-background bias; that failed baseline remains in `calibration/baseline_independent_validation/`. The current GOES-16 Level 1b P3 model adds a nonnegative background offset fitted to **575 simultaneous January 1–2, 2020 measurement pairs**. Spectral weights, the other channels and the other source models are unchanged. The offset was frozen before testing February 15–16 and March 3–4. Three days have complete quiet observations (864 pairs); March 4 remains unclassified because one integral bin is missing. P3 quiet bias improves from −26.24% to −4.91% and MARE from 35.33% to 28.75%. All five channels satisfy the unchanged quiet bias/error limits on these tests. The original bridge quiet/event gates also remain satisfied. This is paired instrument-background calibration, not annual population-mean matching.
+
+Quiet R² remains negative for every channel and is preserved in full, alongside the failed baseline and original bridge results. The main-manuscript table consistently reports bias, error and coverage for all channels. Passing these checks **does not establish accurate quiet fluctuations, physical equivalence across detector generations, or broad independent measured-reference event validation**. The release reports the narrower scope explicitly. `validate` checks data integrity rather than granting scientific certification.
+
+The evidence is in [`calibration/independent_validation/`](calibration/independent_validation/). To reproduce it using cached responses where available:
+
+```bash
+.venv/bin/python -u -m sep_dataset.cli calibration-check
+```
+
+Add `--offline` only if all required raw validation sources are cached. Reproduction of the bank's sealed, registered held-out tests is allowed; January fitting days cannot be used as new independent tests. `--require-complete` additionally demands broad independent quiet and event evidence, so it still reports the missing event scope. Do not tune coefficients on held-out days and continue calling them untouched tests.
 
 Final partial gaps are filled within each sample, using linear interpolation between valid anchors and the nearest valid value at an edge. Wholly unavailable windows are excluded from every predictor file. Fresh releases also require at least 216 of 288 valid anchors and no consecutive missing run longer than 24 bins. Unsupported calibration windows and windows crossing the legacy/modern proton boundary are excluded. No other sample supplies a replacement time series.
 
@@ -139,5 +145,19 @@ Sample counts and figures use the same flare samples in all seven feature files.
 - [NOAA-hosted SGPS instrument description](https://repository.library.noaa.gov/view/noaa/44544/noaa_44544_DS1.pdf)
 
 See [the GOES release methods](docs/GOES_RELEASE.md) for processing details. The calibration reproduction command and its source/validation reports are under `calibration/`.
+
+## Scope relative to existing datasets
+
+[MEMPSEP](https://doi.org/10.1029/2023SW003765) already combines imaging and time-series observations with flare-based SEP association. [SEP-PRISM](https://arxiv.org/abs/2607.16160) provides a broader 1986–2025 multi-source archive and daily or hourly forecasting tables. SEPFLOW focuses on an aligned seven-file GOES layout: two X-ray bands, five differential proton predictors, 288 values per flare, full-period observed labels and explicit source, filling, response-estimation and cross-class window-overlap audits. The contribution is this reproducible flare-level representation and its quality controls; it is not a claim to the first time-series SEP dataset or the longest observation record.
+
+## Manuscript
+
+The source is under [`manuscript/`](manuscript/). After the scientific build completes, generate counts and tables from that exact release rather than copying counts from an earlier output:
+
+```bash
+.venv/bin/python scripts/build_manuscript.py --dataset-dir data/processed/goes_uniform_1998_2025 --outdir reports/manuscript_goes_uniform_1998_2025
+```
+
+The manuscript builder describes any remaining calibration and annual-coverage limitations. A permanent identifier for the actual deposited release must be supplied before submission.
 
 For manuscript use, cite the associated SEPFLOW Data Descriptor and the original data providers. No publication DOI or repository-archive DOI is asserted here until one has been assigned.

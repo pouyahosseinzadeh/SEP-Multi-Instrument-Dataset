@@ -1,0 +1,28 @@
+{
+  "active_bank_sha256": "bd3663ef2aef4c4961702cb9053e12ad983e5cd19954674341749b5a9c0a49f0",
+  "baseline_bank_sha256": "3c96bcf914e9ddeb07b29aa393f035b16d60ea35d37d2153300d07620b23c185",
+  "source_updated": {
+    "energy_coordinate_basis": "geometric_mean_of_native_L1b_nominal_label_bounds",
+    "source_detector": "SGPS-X physical west",
+    "source_product": "NOAA_SGPS_L1B_VALID_1S_TO_5MIN",
+    "source_satellite": "GOES-16"
+  },
+  "updated_feature": "P3",
+  "paired_background_training_pairs": 575,
+  "offset": 0.0135208117,
+  "training_dates": [
+    "2020-01-01",
+    "2020-01-02"
+  ],
+  "untouched_test_dates": [
+    "2020-02-15",
+    "2020-02-16",
+    "2020-03-03",
+    "2020-03-04"
+  ],
+  "original_bridge_quiet_event_gates_passed": true,
+  "independent_quiet_checks_passed": true,
+  "broad_independent_measured_event_validation": false,
+  "method": "Frozen paired-measurement residual offset; no annual population-mean matching; spectral weights and other channels unchanged",
+  "records": "repair_experiment/"
+}

@@ -1,0 +1,3210 @@
+{
+  "artifacts": [
+    {
+      "applicability": {
+        "allow_extrapolation": false,
+        "allowed_energy_bases": [
+          "geometric_mean_of_native_L2_band_bounds_effective_field_unused",
+          "native_L2_DiffProtonEffectiveEnergy"
+        ],
+        "energy_grid_rtol": 0.005,
+        "numeric_energy_grid_required": true,
+        "source_key": {
+          "energy_coordinate_basis": "geometric_mean_of_native_L2_band_bounds_effective_field_unused",
+          "source_detector": "SGPS-X physical west",
+          "source_product": "NOAA_SGPS_L2_AVG5M",
+          "source_satellite": "GOES-16"
+        }
+      },
+      "calibration_id": "2b167ba31d7a5423b8b6aa4dc309f1cbaca7c7763b54323baabe242b1eb96d93",
+      "created_utc": "2026-12-08T18:37:10.253326+00:00",
+      "failure_reasons": [],
+      "heldout_period": [
+        "2017-09-10 00:00:00+00:00",
+        "2017-09-30 23:55:00+00:00"
+      ],
+      "independent_post_event_validation": {
+        "dates": "2017-09-17 through2017-09-19 inclusive",
+        "metrics": {
+          "P3": {
+            "absolute_error_p95": 0.06596757881977844,
+            "coverage": 0.9988425925925926,
+            "median_absolute_relative_error": 0.2921913466437973,
+            "median_relative_bias": -0.09927216734584032,
+            "observed_median": 0.075047,
+            "predicted_median": 0.0683768414442347,
+            "r2": -0.16615214307690662,
+            "requested_rows": 864,
+            "valid_pairs": 863
+          },
+          "P4": {
+            "absolute_error_p95": 0.012226344263126533,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.14429351551828706,
+            "median_relative_bias": 0.016468635438981027,
+            "observed_median": 0.029568,
+            "predicted_median": 0.02987277391190717,
+            "r2": -0.4029512588363573,
+            "requested_rows": 864,
+            "valid_pairs": 864
+          },
+          "P5": {
+            "absolute_error_p95": 0.004363295878809285,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.08808677202648707,
+            "median_relative_bias": 0.009410700928831006,
+            "observed_median": 0.017112,
+            "predicted_median": 0.017207914184651257,
+            "r2": -0.13949960556951524,
+            "requested_rows": 864,
+            "valid_pairs": 864
+          },
+          "P6": {
+            "absolute_error_p95": 0.0009372973421967856,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.06643069429368831,
+            "median_relative_bias": -0.014591974326026047,
+            "observed_median": 0.0047764,
+            "predicted_median": 0.004737604552352942,
+            "r2": -0.10187262471990222,
+            "requested_rows": 864,
+            "valid_pairs": 864
+          },
+          "P7": {
+            "absolute_error_p95": 0.00041554423850822137,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.05237297664506185,
+            "median_relative_bias": -0.01472308825517804,
+            "observed_median": 0.00265495,
+            "predicted_median": 0.0026115333655812468,
+            "r2": -0.17945056893024458,
+            "requested_rows": 864,
+            "valid_pairs": 864
+          }
+        },
+        "role": "Previouslyunused whole days; separate post-event check, not assumed quiet and not used to select coefficients or physical response inputs"
+      },
+      "limitations": [
+        "Estimated legacy-instrument-equivalent values, not native EPEAD measurements",
+        "Validation is limited to the stated simultaneous products, source key, energy grid and tested spectral envelope",
+        "Quiet background matching does not establish calibrated physical interplanetary proton flux",
+        "A source bridge inherits reference-model errors; held-out agreement is not independent legacy validation",
+        "Interpolation, later gap filling and future classifier scores do not establish instrument calibration"
+      ],
+      "lineage": [],
+      "method": "Nonnegative response from measured native spectral bands overlapping or above the legacy response; P3 includes SGPS6.5\u201312MeV overlapping bin; nonnegative intercept and four relative-Huber NNLS fits; no population mean matching",
+      "models": {
+        "P3": {
+          "active_channels": [
+            4,
+            5,
+            6,
+            8,
+            9,
+            11
+          ],
+          "coefficients": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            6.191291089302465,
+            6.1037042111790285,
+            0.439042407510252,
+            0.0,
+            0.0037011004914791197,
+            0.002527899463092938,
+            0.0,
+            0.001075853339026949,
+            0.0
+          ],
+          "failure_reasons": [],
+          "feature_scales": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            96.90864384174347,
+            6.662152707576752,
+            0.29882154194638133,
+            0.020560590201057494,
+            0.0022522522158396896,
+            0.001468638402002398,
+            0.0011387163567633252,
+            0.0004922133030049736,
+            0.00034858925346270553
+          ],
+          "input_upper_bounds": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            457.31016993522644,
+            48.87264594435692,
+            16.594592481851578,
+            4.935590550303459,
+            1.7485774587839842,
+            1.090683857910335,
+            0.6056936108507216,
+            0.11129512131446972,
+            0.011793634257628582
+          ],
+          "intercept": 0.026943941568347656,
+          "minimum_response_energy_MeV": 6.5,
+          "passed": true,
+          "required_channels": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "training_pairs": 2586,
+          "training_relative_error_floor": 0.037523,
+          "training_requested_rows": 2592,
+          "validation": {
+            "event": {
+              "absolute_error_p95": 13.185753771625016,
+              "coverage": 0.9990079365079365,
+              "median_absolute_relative_error": 0.16273950966263734,
+              "median_relative_bias": -0.12046935485511828,
+              "observed_median": 3.621,
+              "predicted_median": 3.5440977992618024,
+              "r2": 0.9568692336233571,
+              "requested_rows": 2016,
+              "valid_pairs": 2014
+            },
+            "quiet": {
+              "absolute_error_p95": 0.04872698268093197,
+              "coverage": 0.9870580808080808,
+              "median_absolute_relative_error": 0.3264577775608205,
+              "median_relative_bias": -0.06161371452884479,
+              "observed_median": 0.056285,
+              "predicted_median": 0.0478415302838796,
+              "r2": -0.04903445357436831,
+              "requested_rows": 3168,
+              "valid_pairs": 3127
+            }
+          }
+        },
+        "P4": {
+          "active_channels": [
+            5,
+            6,
+            10
+          ],
+          "coefficients": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.3959955264890513,
+            0.6385352352422907,
+            0.0,
+            0.0,
+            0.0,
+            0.0004056098782492111,
+            0.0,
+            0.0
+          ],
+          "failure_reasons": [],
+          "feature_scales": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            6.651858799159527,
+            0.29882154194638133,
+            0.020560590201057494,
+            0.0022522522158396896,
+            0.001468638402002398,
+            0.0011387163567633252,
+            0.0004922133030049736,
+            0.00034858925346270553
+          ],
+          "input_upper_bounds": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            48.87264594435692,
+            16.594592481851578,
+            4.935590550303459,
+            1.7485774587839842,
+            1.090683857910335,
+            0.6056936108507216,
+            0.11129512131446972,
+            0.011793634257628582
+          ],
+          "intercept": 0.013511163194701371,
+          "minimum_response_energy_MeV": 15.0,
+          "passed": true,
+          "required_channels": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "training_pairs": 2591,
+          "training_relative_error_floor": 0.01577,
+          "training_requested_rows": 2592,
+          "validation": {
+            "event": {
+              "absolute_error_p95": 4.322817034791453,
+              "coverage": 0.9990079365079365,
+              "median_absolute_relative_error": 0.07574655800337232,
+              "median_relative_bias": 0.039052352910216026,
+              "observed_median": 1.48365,
+              "predicted_median": 1.4837903384572262,
+              "r2": 0.9724710378114229,
+              "requested_rows": 2016,
+              "valid_pairs": 2014
+            },
+            "quiet": {
+              "absolute_error_p95": 0.008987823020979889,
+              "coverage": 0.9952651515151515,
+              "median_absolute_relative_error": 0.15942770079287227,
+              "median_relative_bias": 0.020622499931868488,
+              "observed_median": 0.019055,
+              "predicted_median": 0.019068377827662946,
+              "r2": 0.0003205580781150408,
+              "requested_rows": 3168,
+              "valid_pairs": 3153
+            }
+          }
+        },
+        "P5": {
+          "active_channels": [
+            7,
+            9,
+            10,
+            11,
+            12
+          ],
+          "coefficients": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.02752906105620548,
+            0.0,
+            0.00023476563967063613,
+            0.0003342491447658963,
+            0.0011560706595961274,
+            0.0009517642202337926
+          ],
+          "failure_reasons": [],
+          "feature_scales": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.020560590201057494,
+            0.0022522522158396896,
+            0.001468638402002398,
+            0.0011387163567633252,
+            0.0004922133030049736,
+            0.00034858925346270553
+          ],
+          "input_upper_bounds": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            4.935590550303459,
+            1.7485774587839842,
+            1.090683857910335,
+            0.6056936108507216,
+            0.11129512131446972,
+            0.011793634257628582
+          ],
+          "intercept": 0.012943284474286084,
+          "minimum_response_energy_MeV": 40.0,
+          "passed": true,
+          "required_channels": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "training_pairs": 2591,
+          "training_relative_error_floor": 0.013965,
+          "training_requested_rows": 2592,
+          "validation": {
+            "event": {
+              "absolute_error_p95": 0.4123457904757117,
+              "coverage": 0.9990079365079365,
+              "median_absolute_relative_error": 0.053671872330511405,
+              "median_relative_bias": 0.01652455726450075,
+              "observed_median": 0.1101,
+              "predicted_median": 0.10953547006375125,
+              "r2": 0.9854788222998162,
+              "requested_rows": 2016,
+              "valid_pairs": 2014
+            },
+            "quiet": {
+              "absolute_error_p95": 0.003936206359188433,
+              "coverage": 0.9952651515151515,
+              "median_absolute_relative_error": 0.087482192047045,
+              "median_relative_bias": 0.023907284352086,
+              "observed_median": 0.015342,
+              "predicted_median": 0.01567266371299328,
+              "r2": -0.07208123063728866,
+              "requested_rows": 3168,
+              "valid_pairs": 3153
+            }
+          }
+        },
+        "P6": {
+          "active_channels": [
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "coefficients": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            9.356010773297844e-05,
+            0.0003333214845631055,
+            0.0001832759008396994,
+            0.0004963641172138078,
+            0.00025697988219856307
+          ],
+          "failure_reasons": [],
+          "feature_scales": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.0022522522158396896,
+            0.001468638402002398,
+            0.0011387163567633252,
+            0.0004922133030049736,
+            0.00034858925346270553
+          ],
+          "input_upper_bounds": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.7485774587839842,
+            1.090683857910335,
+            0.6056936108507216,
+            0.11129512131446972,
+            0.011793634257628582
+          ],
+          "intercept": 0.0039462690844245625,
+          "minimum_response_energy_MeV": 80.0,
+          "passed": true,
+          "required_channels": [
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "training_pairs": 2591,
+          "training_relative_error_floor": 0.0041667,
+          "training_requested_rows": 2592,
+          "validation": {
+            "event": {
+              "absolute_error_p95": 0.07241361300913854,
+              "coverage": 0.9990079365079365,
+              "median_absolute_relative_error": 0.09743861078369365,
+              "median_relative_bias": -0.07217328377757493,
+              "observed_median": 0.0067751,
+              "predicted_median": 0.006503454609650653,
+              "r2": 0.9559157013427433,
+              "requested_rows": 2016,
+              "valid_pairs": 2014
+            },
+            "quiet": {
+              "absolute_error_p95": 0.0009009774845899667,
+              "coverage": 0.9952651515151515,
+              "median_absolute_relative_error": 0.06656893492803162,
+              "median_relative_bias": 0.005421337778626079,
+              "observed_median": 0.0046409,
+              "predicted_median": 0.004660663494958545,
+              "r2": -0.09266084522980944,
+              "requested_rows": 3168,
+              "valid_pairs": 3153
+            }
+          }
+        },
+        "P7": {
+          "active_channels": [
+            10,
+            11,
+            12
+          ],
+          "coefficients": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.00014181295938200326,
+            0.00032559636897626826,
+            0.00017065417475098423
+          ],
+          "failure_reasons": [],
+          "feature_scales": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.0011387163567633252,
+            0.0004922133030049736,
+            0.00034858925346270553
+          ],
+          "input_upper_bounds": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.6056936108507216,
+            0.11129512131446972,
+            0.011793634257628582
+          ],
+          "intercept": 0.0021949664619558967,
+          "minimum_response_energy_MeV": 110.0,
+          "passed": true,
+          "required_channels": [
+            10,
+            11,
+            12
+          ],
+          "training_pairs": 2591,
+          "training_relative_error_floor": 0.0023374,
+          "training_requested_rows": 2592,
+          "validation": {
+            "event": {
+              "absolute_error_p95": 0.012541267778759137,
+              "coverage": 0.9990079365079365,
+              "median_absolute_relative_error": 0.0653081823095022,
+              "median_relative_bias": -0.03229906847785341,
+              "observed_median": 0.00303605,
+              "predicted_median": 0.0029546316076568884,
+              "r2": 0.9744380995616392,
+              "requested_rows": 2016,
+              "valid_pairs": 2014
+            },
+            "quiet": {
+              "absolute_error_p95": 0.000401440754965086,
+              "coverage": 0.9952651515151515,
+              "median_absolute_relative_error": 0.054729620702777426,
+              "median_relative_bias": 0.008171641241286665,
+              "observed_median": 0.0025661,
+              "predicted_median": 0.002582569816367081,
+              "r2": -0.11528832750050322,
+              "requested_rows": 3168,
+              "valid_pairs": 3153
+            }
+          }
+        }
+      },
+      "provenance": {
+        "P3_input_band_policy": "SGPS6.5\u201312MeV band overlaps legacyP3; its2017 calibrated energy center8.015MeV lies below legacy8.7MeV nominal lower edge and must not be discarded by a center-only8.7MeV cut.",
+        "calibration_dates": [
+          "2017-09-01",
+          "2017-09-02",
+          "2017-09-03",
+          "2017-09-04",
+          "2017-09-05",
+          "2017-09-06",
+          "2017-09-07",
+          "2017-09-08",
+          "2017-09-09",
+          "2017-09-10",
+          "2017-09-11",
+          "2017-09-12",
+          "2017-09-13",
+          "2017-09-14",
+          "2017-09-15",
+          "2017-09-16",
+          "2017-09-17",
+          "2017-09-18",
+          "2017-09-19",
+          "2017-09-20",
+          "2017-09-21",
+          "2017-09-22",
+          "2017-09-23",
+          "2017-09-24",
+          "2017-09-25",
+          "2017-09-26",
+          "2017-09-27",
+          "2017-09-28",
+          "2017-09-29",
+          "2017-09-30"
+        ],
+        "heldout_definition": "Event September 10\u201316; quiet September 20\u201330, 2017",
+        "legacy_csv_sha256": "9e6f46d4cdd7d6a754d575c80af70f32476df06d93c21aa1551c826c181abc07",
+        "legacy_url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2017/09/goes15/csv/g15_epead_p17ew_5m_20170901_20170930.csv",
+        "native_netcdf_sha256": "f5da29fe3a7dc3092a311a191ee015d6cb97773c6425e64214db2d0dab5fafb2",
+        "native_reader_details": {
+          "energy_coordinate_basis": "geometric_mean_of_native_L2_band_bounds_effective_field_unused",
+          "level": "L2",
+          "native_effective_energy_MeV": [
+            [
+              1.3773888339898797,
+              2.090454496036687,
+              2.777660886429443,
+              4.693825731745907,
+              8.01498596380555,
+              16.457909952360293,
+              30.800811677616547,
+              54.387682429020636,
+              90.79895373846551,
+              108.57347742427706,
+              128.2380598730346,
+              196.7739820199815,
+              333.92214661504556
+            ],
+            [
+              1.3773888339898797,
+              2.090454496036687,
+              2.777660886429443,
+              4.693825731745907,
+              8.01498596380555,
+              16.457909952360293,
+              31.822790575309387,
+              55.3277507223997,
+              90.95834211329932,
+              108.00185183597549,
+              129.89226304903613,
+              196.7739820199815,
+              333.92214661504556
+            ]
+          ],
+          "native_flux_units": "protons/(cm^2 sr keV s)",
+          "processing": "native 5-minute temperature-corrected AvgDiffProtonFlux; no temporal imputation",
+          "satellite": "GOES-16",
+          "yaw_policy": "legacy aggregate yaw: zero proves upright/-X west; nonzero rejected as ambiguous"
+        },
+        "sgps_url": "https://www.ngdc.noaa.gov/stp/space-weather/satellite-data/satellite-systems/goesr/solar_proton_events/sgps_sep2017_event_data/se_sgps-l2-avg5m_g16_s20172440000000_e20172732355000_v2_0_0.nc",
+        "training_definition": "September 1\u20139, 2017, simultaneous native SGPS and GOES15 W_UNCOR"
+      },
+      "reference_grid_MeV": [
+        1.3773888339898797,
+        2.090454496036687,
+        2.777660886429443,
+        4.693825731745907,
+        8.01498596380555,
+        16.457909952360293,
+        30.800811677616547,
+        54.387682429020636,
+        90.79895373846551,
+        108.57347742427706,
+        128.2380598730346,
+        196.7739820199815,
+        333.92214661504556
+      ],
+      "reference_kind": "observed_legacy",
+      "reference_quantity": "GOES-15 EPEAD W-labelled UNCOR differential channel-equivalent estimate",
+      "schema": "sep-proton-response-calibration-v2",
+      "status": "passed",
+      "training_fingerprint": "43792a7f38de57422dcf6ce434480ee8d8ee47c4cb19556a81134e3a676c6fcd",
+      "training_period": [
+        "2017-09-01 00:00:00+00:00",
+        "2017-09-09 23:55:00+00:00"
+      ],
+      "units": "protons/(cm^2 s sr MeV)",
+      "validation_gates": {
+        "maximum_event_median_absolute_relative_error": 0.35,
+        "maximum_event_median_relative_bias": 0.3,
+        "maximum_quiet_median_absolute_relative_error": 0.35,
+        "maximum_quiet_median_relative_bias": 0.2,
+        "minimum_event_r2": 0.8,
+        "minimum_training_pairs": 200,
+        "minimum_validation_coverage": 0.95,
+        "minimum_validation_pairs_per_regime": 100
+      },
+      "validation_target_note": "Held-out targets are simultaneous native legacy W-labelled UNCOR observations"
+    },
+    {
+      "applicability": {
+        "allow_extrapolation": false,
+        "allowed_energy_bases": [
+          "geometric_mean_of_native_L1b_nominal_label_bounds"
+        ],
+        "energy_grid_rtol": 0.005,
+        "numeric_energy_grid_required": true,
+        "source_key": {
+          "energy_coordinate_basis": "geometric_mean_of_native_L1b_nominal_label_bounds",
+          "source_detector": "SGPS-X physical west",
+          "source_product": "NOAA_SGPS_L1B_VALID_1S_TO_5MIN",
+          "source_satellite": "GOES-16"
+        }
+      },
+      "calibration_id": "02247908e3573cb851da61e0da69e3bb83b3f191124cf9532cdef12c0737ff14",
+      "created_utc": "2026-12-17T19:39:32.376521+00:00",
+      "failure_reasons": [],
+      "heldout_period": [
+        "2020-02-15 00:00:00+00:00",
+        "2024-10-10 23:55:00+00:00"
+      ],
+      "limitations": [
+        "Estimated legacy-instrument-equivalent values, not native EPEAD measurements",
+        "Validation is limited to the stated simultaneous products, source key, energy grid and tested spectral envelope",
+        "Quiet background matching does not establish calibrated physical interplanetary proton flux",
+        "A source bridge inherits reference-model errors; held-out agreement is not independent legacy validation",
+        "Interpolation, later gap filling and future classifier scores do not establish instrument calibration",
+        "Quiet measured-reference background validation spans early 2020 only; broad independent measured event validation is unavailable"
+      ],
+      "lineage": [
+        "2b167ba31d7a5423b8b6aa4dc309f1cbaca7c7763b54323baabe242b1eb96d93"
+      ],
+      "method": "Nonnegative response from native channels at/above the legacy nominal lower band energy plus nonnegative intercept; four relative-Huber NNLS fits; no population mean matching; P3 nonnegative additive background intercept fitted to measured January 1\u20132 2020 paired residuals",
+      "models": {
+        "P3": {
+          "active_channels": [
+            4,
+            5,
+            6,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "coefficients": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.3862296212901553,
+            1.5699297325935528,
+            1.4421010361309543,
+            0.0,
+            0.1598978871728503,
+            0.11701683841626956,
+            0.01807085100422557,
+            0.007770809169474578,
+            0.010106064773954286
+          ],
+          "failure_reasons": [],
+          "feature_scales": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            16.701338589889932,
+            2.3803715201987266,
+            0.7305183961725562,
+            0.27446959467488363,
+            0.09309780176530089,
+            0.061962511003002874,
+            0.019571246458023474,
+            0.008085856814886942,
+            0.0015588612169873766
+          ],
+          "input_upper_bounds": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            433.6418989300728,
+            48.44885738566518,
+            4.877676653365294,
+            0.5852544099616352,
+            0.1470599782987847,
+            0.100997344792025,
+            0.07726714422460645,
+            0.01964979450197764,
+            0.00410321395520441
+          ],
+          "intercept": 0.04055181755627714,
+          "minimum_response_energy_MeV": 6.5,
+          "paired_background_training_pairs": 575,
+          "passed": true,
+          "required_channels": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "training_note": "Original spectral coefficients unchanged; one additional nonnegative background-intercept parameter fitted on the stated simultaneous measured January pairs",
+          "training_pairs": 1580,
+          "training_relative_error_floor": 0.04291251304040124,
+          "training_requested_rows": 1580,
+          "validation": {
+            "event": {
+              "absolute_error_p95": 1.6543680281772488,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.05825893379440861,
+              "median_relative_bias": 0.03574995168593542,
+              "observed_median": 1.1399746400545956,
+              "predicted_median": 1.1310109500509025,
+              "r2": 0.9033635828360945,
+              "requested_rows": 643,
+              "valid_pairs": 643
+            },
+            "quiet": {
+              "absolute_error_p95": 0.050189584673953,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.2875109978048006,
+              "median_relative_bias": -0.0491470511324847,
+              "observed_median": 0.065666,
+              "predicted_median": 0.0592160493147323,
+              "r2": -0.0592802234122584,
+              "requested_rows": 864,
+              "valid_pairs": 864
+            }
+          }
+        },
+        "P4": {
+          "active_channels": [
+            5,
+            6,
+            10,
+            12
+          ],
+          "coefficients": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.46592556093879994,
+            1.700236354587485,
+            0.0,
+            0.0,
+            0.0,
+            0.0056013826834292214,
+            0.0,
+            0.00043122463671957357
+          ],
+          "failure_reasons": [],
+          "feature_scales": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            2.3803715201987266,
+            0.7305183961725562,
+            0.27446959467488363,
+            0.09309780176530089,
+            0.061962511003002874,
+            0.019571246458023474,
+            0.008085856814886942,
+            0.0015588612169873766
+          ],
+          "input_upper_bounds": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            48.44885738566518,
+            4.877676653365294,
+            0.5852544099616352,
+            0.1470599782987847,
+            0.100997344792025,
+            0.07726714422460645,
+            0.01964979450197764,
+            0.00410321395520441
+          ],
+          "intercept": 0.01381982659984377,
+          "minimum_response_energy_MeV": 15.0,
+          "passed": true,
+          "required_channels": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "training_pairs": 1580,
+          "training_relative_error_floor": 0.016905455480161424,
+          "training_requested_rows": 1580,
+          "validation": {
+            "event": {
+              "absolute_error_p95": 0.22392141551852088,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.05410886164473028,
+              "median_relative_bias": 0.034916436086698255,
+              "observed_median": 0.6110682356598739,
+              "predicted_median": 0.6228629928530383,
+              "r2": 0.8486651834350015,
+              "requested_rows": 643,
+              "valid_pairs": 643
+            },
+            "quiet": {
+              "absolute_error_p95": 0.0114983348971971,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.2172927529899156,
+              "median_relative_bias": -0.1214965572479475,
+              "observed_median": 0.020369,
+              "predicted_median": 0.0178651949668203,
+              "r2": -0.3628036966560379,
+              "requested_rows": 864,
+              "valid_pairs": 864
+            }
+          }
+        },
+        "P5": {
+          "active_channels": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "coefficients": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.3644927776511443,
+            0.0033512235261450784,
+            0.021331510237549086,
+            0.0001109356742780938,
+            0.019315290651100513,
+            0.004650842172861191
+          ],
+          "failure_reasons": [],
+          "feature_scales": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.27446959467488363,
+            0.09309780176530089,
+            0.061962511003002874,
+            0.019571246458023474,
+            0.008085856814886942,
+            0.0015588612169873766
+          ],
+          "input_upper_bounds": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.5852544099616352,
+            0.1470599782987847,
+            0.100997344792025,
+            0.07726714422460645,
+            0.01964979450197764,
+            0.00410321395520441
+          ],
+          "intercept": 0.012964524153564366,
+          "minimum_response_energy_MeV": 40.0,
+          "passed": true,
+          "required_channels": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "training_pairs": 1580,
+          "training_relative_error_floor": 0.015345758445796366,
+          "training_requested_rows": 1580,
+          "validation": {
+            "event": {
+              "absolute_error_p95": 0.0023254552008303004,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.004295922374722205,
+              "median_relative_bias": 0.0009991341814798993,
+              "observed_median": 0.09740363145070517,
+              "predicted_median": 0.09733579704846011,
+              "r2": 0.999882498562682,
+              "requested_rows": 643,
+              "valid_pairs": 643
+            },
+            "quiet": {
+              "absolute_error_p95": 0.0057588838988875,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.0991166727369612,
+              "median_relative_bias": -0.0855785925293125,
+              "observed_median": 0.019473,
+              "predicted_median": 0.0178204515250109,
+              "r2": -0.8254975311197423,
+              "requested_rows": 864,
+              "valid_pairs": 864
+            }
+          }
+        },
+        "P6": {
+          "active_channels": [
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "coefficients": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0035145209911330716,
+            0.019412099013754243,
+            0.00044402819961030925,
+            0.008880047670409123,
+            0.0011417181049701815
+          ],
+          "failure_reasons": [],
+          "feature_scales": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.09309780176530089,
+            0.061962511003002874,
+            0.019571246458023474,
+            0.008085856814886942,
+            0.0015588612169873766
+          ],
+          "input_upper_bounds": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.1470599782987847,
+            0.100997344792025,
+            0.07726714422460645,
+            0.01964979450197764,
+            0.00410321395520441
+          ],
+          "intercept": 0.003945015897446366,
+          "minimum_response_energy_MeV": 80.0,
+          "passed": true,
+          "required_channels": [
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "training_pairs": 1580,
+          "training_relative_error_floor": 0.0044109008741886726,
+          "training_requested_rows": 1580,
+          "validation": {
+            "event": {
+              "absolute_error_p95": 0.0007468645873411631,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.016570942931039667,
+              "median_relative_bias": 0.0066049158058034685,
+              "observed_median": 0.008994165984118355,
+              "predicted_median": 0.009135295749484585,
+              "r2": 0.998286398383997,
+              "requested_rows": 643,
+              "valid_pairs": 643
+            },
+            "quiet": {
+              "absolute_error_p95": 0.0015232614049192,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.1099377331285581,
+              "median_relative_bias": -0.107630053034672,
+              "observed_median": 0.0058266,
+              "predicted_median": 0.0051667374038916,
+              "r2": -1.981365276173458,
+              "requested_rows": 864,
+              "valid_pairs": 864
+            }
+          }
+        },
+        "P7": {
+          "active_channels": [
+            10,
+            11,
+            12
+          ],
+          "coefficients": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.001032620458106212,
+            0.00903344321779864,
+            5.0670578308019874e-05
+          ],
+          "failure_reasons": [],
+          "feature_scales": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.019571246458023474,
+            0.008085856814886942,
+            0.0015588612169873766
+          ],
+          "input_upper_bounds": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.07726714422460645,
+            0.01964979450197764,
+            0.00410321395520441
+          ],
+          "intercept": 0.0022278480887215272,
+          "minimum_response_energy_MeV": 110.0,
+          "passed": true,
+          "required_channels": [
+            10,
+            11,
+            12
+          ],
+          "training_pairs": 1580,
+          "training_relative_error_floor": 0.0023599471197091296,
+          "training_requested_rows": 1580,
+          "validation": {
+            "event": {
+              "absolute_error_p95": 0.0008433935020707177,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.03569378330367301,
+              "median_relative_bias": 0.00016414906312456345,
+              "observed_median": 0.0037969109640461018,
+              "predicted_median": 0.003944476189153535,
+              "r2": 0.9820116932570688,
+              "requested_rows": 643,
+              "valid_pairs": 643
+            },
+            "quiet": {
+              "absolute_error_p95": 0.0008954569787636,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.1583169419271495,
+              "median_relative_bias": -0.1583169419271495,
+              "observed_median": 0.003252,
+              "predicted_median": 0.0027358943530411,
+              "r2": -6.548749011322156,
+              "requested_rows": 864,
+              "valid_pairs": 864
+            }
+          }
+        }
+      },
+      "provenance": {
+        "bridge_plan": "G16L1b",
+        "calibration_dates": [
+          "2020-01-01",
+          "2020-01-02",
+          "2020-02-15",
+          "2020-02-16",
+          "2020-03-03",
+          "2020-03-04",
+          "2020-11-29",
+          "2021-10-28",
+          "2021-10-29",
+          "2021-11-02",
+          "2024-01-02",
+          "2024-05-11",
+          "2024-05-12",
+          "2024-09-14",
+          "2024-10-09",
+          "2024-10-10"
+        ],
+        "coverage_condition": "Bridge validation requested rows are fixed before fit as times with valid simultaneous parent-reference estimates; candidate missing predictions still count against the 95% requirement. Full-pool parent coverage is reported separately.",
+        "native_sources": [
+          {
+            "day": "2020-11-29",
+            "level": "L1b",
+            "satellite": 16,
+            "sha256": "5563e1062e09007c47b750cafc7cb7d9f37d6bd36f894520e76c6cab43c07799",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2020/11/ops_seis-l1b-sgps_g16_d20201129_v0-0-0.nc"
+          },
+          {
+            "day": "2020-11-29",
+            "level": "L2",
+            "satellite": 16,
+            "sha256": "37d01b9e8969c2689b7e3b847cd46bd68d4914f0454aa9a5840a8860096a62c5",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2020/11/sci_sgps-l2-avg5m_g16_d20201129_v1-0-1.nc"
+          },
+          {
+            "day": "2021-10-28",
+            "level": "L1b",
+            "satellite": 16,
+            "sha256": "546cd2571395b6f232b47ddba6bec69284d815e03a6d97cd8b14b84add38f687",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2021/10/ops_seis-l1b-sgps_g16_d20211028_v0-0-0.nc"
+          },
+          {
+            "day": "2021-10-28",
+            "level": "L2",
+            "satellite": 16,
+            "sha256": "b631e5578235381e25d498a36b70f6cb1af48369e3b39acccda9301360d438bf",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2021/10/sci_sgps-l2-avg5m_g16_d20211028_v2-0-0.nc"
+          },
+          {
+            "day": "2021-11-02",
+            "level": "L1b",
+            "satellite": 16,
+            "sha256": "4371b54c02326a1b9c3f16e68bd65e1ccfd15de541029a0806326cdcc041a14f",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2021/11/ops_seis-l1b-sgps_g16_d20211102_v0-0-0.nc"
+          },
+          {
+            "day": "2021-11-02",
+            "level": "L2",
+            "satellite": 16,
+            "sha256": "59228241cafe8edcad84c89db8fc0312e8de21a052f4a3b636dcad583f58f34d",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2021/11/sci_sgps-l2-avg5m_g16_d20211102_v2-0-0.nc"
+          },
+          {
+            "day": "2021-10-29",
+            "level": "L1b",
+            "satellite": 16,
+            "sha256": "85d90a85282c45c3c604331376cff895a3ab0f9f539fec2c63baacd1d3928862",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2021/10/ops_seis-l1b-sgps_g16_d20211029_v0-0-0.nc"
+          },
+          {
+            "day": "2021-10-29",
+            "level": "L2",
+            "satellite": 16,
+            "sha256": "80819dc875c9a2135dfae7ba9a355d74022745715ccac56196c2daa6ea22c9e6",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2021/10/sci_sgps-l2-avg5m_g16_d20211029_v2-0-0.nc"
+          },
+          {
+            "day": "2024-05-11",
+            "level": "L1b",
+            "satellite": 16,
+            "sha256": "2f77e1c6aebdb4d6757bcc6cb58af554dd6d873b7953f84cad9ad3a8b5318dd8",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2024/05/ops_seis-l1b-sgps_g16_d20240511_v0-0-0.nc"
+          },
+          {
+            "day": "2024-05-11",
+            "level": "L2",
+            "satellite": 16,
+            "sha256": "c515d1218cd56eae62acd559f7d5a0e3a6cd57e7e5695d395c7f53cd8b2e4ea3",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240511_v3-0-2.nc"
+          },
+          {
+            "day": "2024-09-14",
+            "level": "L1b",
+            "satellite": 16,
+            "sha256": "dd4be9c826014358214846b37ef46ba2d068108b7781d9b5b75a158657f80618",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2024/09/ops_seis-l1b-sgps_g16_d20240914_v0-0-0.nc"
+          },
+          {
+            "day": "2024-09-14",
+            "level": "L2",
+            "satellite": 16,
+            "sha256": "bb49b0524fb4e7d14dc32438c6f86fb1f9c555d2f61d30711d344a26dfb81665",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/09/sci_sgps-l2-avg5m_g16_d20240914_v3-0-2.nc"
+          },
+          {
+            "day": "2024-10-09",
+            "level": "L1b",
+            "satellite": 16,
+            "sha256": "af0abb4021fb319f6c4bfafc4bcd13b0aa0f7925aefbb8bfbd58ebd2ddc84acb",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2024/10/ops_seis-l1b-sgps_g16_d20241009_v0-0-0.nc"
+          },
+          {
+            "day": "2024-10-09",
+            "level": "L2",
+            "satellite": 16,
+            "sha256": "40c404249818937ede12f08aba968b32ec61bdd216969424d9b8165d5929af43",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/10/sci_sgps-l2-avg5m_g16_d20241009_v3-0-2.nc"
+          },
+          {
+            "day": "2024-01-02",
+            "level": "L1b",
+            "satellite": 16,
+            "sha256": "1fe9848f72418385de2a6b26a28145c35bc54786ebf43030014d6bde73693266",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2024/01/ops_seis-l1b-sgps_g16_d20240102_v0-0-0.nc"
+          },
+          {
+            "day": "2024-01-02",
+            "level": "L2",
+            "satellite": 16,
+            "sha256": "32cdbbb8ba0ddf6bb13cafb0c5e4ad841b44dcd7e7419d53671e0ad511c5f2e3",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/01/sci_sgps-l2-avg5m_g16_d20240102_v3-0-2.nc"
+          },
+          {
+            "day": "2024-05-12",
+            "level": "L1b",
+            "satellite": 16,
+            "sha256": "5c05e7d3ccd0c3596db316e7fc5808f36f136b73cd25a0e1d1a97d00e1214c49",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2024/05/ops_seis-l1b-sgps_g16_d20240512_v0-0-0.nc"
+          },
+          {
+            "day": "2024-05-12",
+            "level": "L2",
+            "satellite": 16,
+            "sha256": "4cc099256096389e009c87f9f1c24ae8538b5253f2c896cadea902e4cd8b84c8",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240512_v3-0-2.nc"
+          },
+          {
+            "day": "2024-10-10",
+            "level": "L1b",
+            "satellite": 16,
+            "sha256": "296306996510fa4d3ffeeacdd061a05e8e08705cbfd08f34edbadf9ef096e371",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2024/10/ops_seis-l1b-sgps_g16_d20241010_v0-0-0.nc"
+          },
+          {
+            "day": "2024-10-10",
+            "level": "L2",
+            "satellite": 16,
+            "sha256": "a4555692d5095ad609c0ca44783332c4875b1ffc8cc0888212c74c7fa4a89d1f",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/10/sci_sgps-l2-avg5m_g16_d20241010_v3-0-2.nc"
+          }
+        ],
+        "new_measured_validation_plan": {
+          "bank_sha256": "3c96bcf914e9ddeb07b29aa393f035b16d60ea35d37d2153300d07620b23c185",
+          "estimator": "max(0, median(measured P3 minus frozen baseline P3)) on simultaneous valid training pairs",
+          "feature_adjusted": "P3",
+          "known_baseline": "Previously reported six-day independent evaluation is development context; those days are not untouched tests here",
+          "minimum_pairs": 100,
+          "other_features": "unchanged",
+          "quiet_bias_limit": 0.2,
+          "quiet_coverage_minimum": 0.95,
+          "quiet_mare_limit": 0.35,
+          "schema": "paired-P3-offset-experiment-v1",
+          "scope": "source-specific additive instrument-background response; no physical flux homogenization or broad event certification",
+          "source_key": {
+            "energy_coordinate_basis": "geometric_mean_of_native_L1b_nominal_label_bounds",
+            "source_detector": "SGPS-X physical west",
+            "source_product": "NOAA_SGPS_L1B_VALID_1S_TO_5MIN",
+            "source_satellite": "GOES-16"
+          },
+          "test_tuning": false,
+          "training_days": [
+            "2020-01-01",
+            "2020-01-02"
+          ],
+          "untouched_test_days": [
+            "2020-02-15",
+            "2020-02-16",
+            "2020-03-03",
+            "2020-03-04"
+          ]
+        },
+        "original_artifact_id": "57a80a2d140df86956390146ef9818cea36b6cfc745a39f72f45a1ef03ce872a",
+        "original_bridge_regression_plan": {
+          "bank_sha256": "3c96bcf914e9ddeb07b29aa393f035b16d60ea35d37d2153300d07620b23c185",
+          "days": [
+            [
+              "2021-10-29",
+              "validation",
+              "event"
+            ],
+            [
+              "2021-11-01",
+              "validation",
+              "quiet"
+            ],
+            [
+              "2024-01-02",
+              "validation",
+              "quiet"
+            ],
+            [
+              "2024-05-12",
+              "validation",
+              "event"
+            ],
+            [
+              "2024-10-10",
+              "validation",
+              "event"
+            ]
+          ],
+          "offset_refit": false,
+          "offset_sha256": "bdb174aff77d9b7ed901048051b28ece9cc2913566b1868865f55cd930132c61",
+          "original_artifact": "57a80a2d140df86956390146ef9818cea36b6cfc745a39f72f45a1ef03ce872a",
+          "schema": "frozen-offset-original-bridge-regression-v1",
+          "target_kind": "original parent-model reference estimates, not independent measured legacy values",
+          "test_sources": [
+            {
+              "day": "2021-10-29",
+              "level": "L1b",
+              "satellite": 16,
+              "sha256": "85d90a85282c45c3c604331376cff895a3ab0f9f539fec2c63baacd1d3928862",
+              "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2021/10/ops_seis-l1b-sgps_g16_d20211029_v0-0-0.nc"
+            },
+            {
+              "day": "2021-10-29",
+              "level": "L2",
+              "satellite": 16,
+              "sha256": "80819dc875c9a2135dfae7ba9a355d74022745715ccac56196c2daa6ea22c9e6",
+              "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2021/10/sci_sgps-l2-avg5m_g16_d20211029_v2-0-0.nc"
+            },
+            {
+              "day": "2024-01-02",
+              "level": "L1b",
+              "satellite": 16,
+              "sha256": "1fe9848f72418385de2a6b26a28145c35bc54786ebf43030014d6bde73693266",
+              "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2024/01/ops_seis-l1b-sgps_g16_d20240102_v0-0-0.nc"
+            },
+            {
+              "day": "2024-01-02",
+              "level": "L2",
+              "satellite": 16,
+              "sha256": "32cdbbb8ba0ddf6bb13cafb0c5e4ad841b44dcd7e7419d53671e0ad511c5f2e3",
+              "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/01/sci_sgps-l2-avg5m_g16_d20240102_v3-0-2.nc"
+            },
+            {
+              "day": "2024-05-12",
+              "level": "L1b",
+              "satellite": 16,
+              "sha256": "5c05e7d3ccd0c3596db316e7fc5808f36f136b73cd25a0e1d1a97d00e1214c49",
+              "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2024/05/ops_seis-l1b-sgps_g16_d20240512_v0-0-0.nc"
+            },
+            {
+              "day": "2024-05-12",
+              "level": "L2",
+              "satellite": 16,
+              "sha256": "4cc099256096389e009c87f9f1c24ae8538b5253f2c896cadea902e4cd8b84c8",
+              "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240512_v3-0-2.nc"
+            },
+            {
+              "day": "2024-10-10",
+              "level": "L1b",
+              "satellite": 16,
+              "sha256": "296306996510fa4d3ffeeacdd061a05e8e08705cbfd08f34edbadf9ef096e371",
+              "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2024/10/ops_seis-l1b-sgps_g16_d20241010_v0-0-0.nc"
+            },
+            {
+              "day": "2024-10-10",
+              "level": "L2",
+              "satellite": 16,
+              "sha256": "a4555692d5095ad609c0ca44783332c4875b1ffc8cc0888212c74c7fa4a89d1f",
+              "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/10/sci_sgps-l2-avg5m_g16_d20241010_v3-0-2.nc"
+            }
+          ]
+        },
+        "original_heldout_period": [
+          "2021-10-29 00:00:00+00:00",
+          "2024-10-10 23:55:00+00:00"
+        ],
+        "original_model_validation": {
+          "P3": {
+            "event": {
+              "absolute_error_p95": 1.6408472165103944,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.0467620754145861,
+              "median_relative_bias": 0.02115759805097417,
+              "observed_median": 1.1399746400545956,
+              "predicted_median": 1.1174901383840496,
+              "r2": 0.9033302033284374,
+              "requested_rows": 643,
+              "valid_pairs": 643
+            },
+            "quiet": {
+              "absolute_error_p95": 0.16723055348179466,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.043330296866500806,
+              "median_relative_bias": -0.008388893552419119,
+              "observed_median": 0.14209200534968114,
+              "predicted_median": 0.13392080016714675,
+              "r2": -0.1463581135708807,
+              "requested_rows": 286,
+              "valid_pairs": 286
+            }
+          },
+          "P4": {
+            "event": {
+              "absolute_error_p95": 0.22392141551852088,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.05410886164473028,
+              "median_relative_bias": 0.034916436086698255,
+              "observed_median": 0.6110682356598739,
+              "predicted_median": 0.6228629928530383,
+              "r2": 0.8486651834350015,
+              "requested_rows": 643,
+              "valid_pairs": 643
+            },
+            "quiet": {
+              "absolute_error_p95": 0.034162044338784545,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.04433791401945952,
+              "median_relative_bias": 0.030859030306537916,
+              "observed_median": 0.062211844700303054,
+              "predicted_median": 0.06302998902791494,
+              "r2": 0.6612896268295512,
+              "requested_rows": 286,
+              "valid_pairs": 286
+            }
+          },
+          "P5": {
+            "event": {
+              "absolute_error_p95": 0.0023254552008303004,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.004295922374722205,
+              "median_relative_bias": 0.0009991341814798993,
+              "observed_median": 0.09740363145070517,
+              "predicted_median": 0.09733579704846011,
+              "r2": 0.999882498562682,
+              "requested_rows": 643,
+              "valid_pairs": 643
+            },
+            "quiet": {
+              "absolute_error_p95": 0.00025081764701511463,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.005850284707752729,
+              "median_relative_bias": 0.001809147530528965,
+              "observed_median": 0.016996325727963252,
+              "predicted_median": 0.01692646330085261,
+              "r2": 0.9873844803165681,
+              "requested_rows": 286,
+              "valid_pairs": 286
+            }
+          },
+          "P6": {
+            "event": {
+              "absolute_error_p95": 0.0007468645873411631,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.016570942931039667,
+              "median_relative_bias": 0.0066049158058034685,
+              "observed_median": 0.008994165984118355,
+              "predicted_median": 0.009135295749484585,
+              "r2": 0.998286398383997,
+              "requested_rows": 643,
+              "valid_pairs": 643
+            },
+            "quiet": {
+              "absolute_error_p95": 9.647800479767711e-05,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.008316670557412587,
+              "median_relative_bias": 0.0031195215045519697,
+              "observed_median": 0.0044094540862496465,
+              "predicted_median": 0.004416218696679221,
+              "r2": 0.7014427784730908,
+              "requested_rows": 286,
+              "valid_pairs": 286
+            }
+          },
+          "P7": {
+            "event": {
+              "absolute_error_p95": 0.0008433935020707177,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.03569378330367301,
+              "median_relative_bias": 0.00016414906312456345,
+              "observed_median": 0.0037969109640461018,
+              "predicted_median": 0.003944476189153535,
+              "r2": 0.9820116932570688,
+              "requested_rows": 643,
+              "valid_pairs": 643
+            },
+            "quiet": {
+              "absolute_error_p95": 7.332392244761919e-05,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.01193158747053541,
+              "median_relative_bias": 0.004558453622686698,
+              "observed_median": 0.0023629242987903156,
+              "predicted_median": 0.002366138015388185,
+              "r2": 0.3010716468285751,
+              "requested_rows": 286,
+              "valid_pairs": 286
+            }
+          }
+        },
+        "original_training_fingerprint": "2790e0062f595c3e3a2e1dfb3bef80e43a7b5d2bab4df0efc1e4edb5840e1d13",
+        "original_training_period": [
+          "2020-11-29 00:00:00+00:00",
+          "2024-10-09 11:50:00+00:00"
+        ],
+        "paired_background_adjustment": {
+          "bank_sha256": "3c96bcf914e9ddeb07b29aa393f035b16d60ea35d37d2153300d07620b23c185",
+          "frozen_utc": "2026-12-17T19:39:32.376521+00:00",
+          "offset": 0.013520811666852803,
+          "plan_sha256": "c8faa7e8ec420f63d87e93f3d7b8ec55e53a5167cfa6e6b18e90ae79c4e06b0a",
+          "production_bank_modified": false,
+          "source_records": [
+            {
+              "bytes": 8376,
+              "path": "/private/tmp/sep-independent-calibration-evidence/raw/4974593d2808ab96-index.html",
+              "role": "native_directory_index",
+              "sha256": "242fdb51357e71dc6646db0721439bb94797b54086c12af869cec0fc030d352b",
+              "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2020/01/"
+            },
+            {
+              "bytes": 3726330,
+              "path": "/private/tmp/sep-independent-calibration-evidence/raw/ops_seis-l1b-sgps_g16_d20200101_v0-0-0.nc",
+              "role": "native_sgps",
+              "sha256": "ed3cd8455a335f019fbf0f303276abe80c084cd947affb8374fc9eec2c22d3e9",
+              "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2020/01/ops_seis-l1b-sgps_g16_d20200101_v0-0-0.nc"
+            },
+            {
+              "bytes": 3755588,
+              "path": "/private/tmp/sep-independent-calibration-evidence/raw/g15_epead_p17ew_5m_20200101_20200131.csv",
+              "role": "legacy",
+              "sha256": "b565d81dbc096267ec5035efc7be220e2819b8c95d082774909ec07bdff81f90",
+              "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2020/01/goes15/csv/g15_epead_p17ew_5m_20200101_20200131.csv"
+            },
+            {
+              "bytes": 3277934,
+              "path": "/private/tmp/sep-independent-calibration-evidence/raw/g15_epead_cpflux_5m_20200101_20200131.csv",
+              "role": "integral",
+              "sha256": "93910c3a3d48c596422eb51c5514478299f416b5ba3a8a45fcbf2a7f39c1c43f",
+              "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2020/01/goes15/csv/g15_epead_cpflux_5m_20200101_20200131.csv"
+            },
+            {
+              "bytes": 8376,
+              "path": "/private/tmp/sep-independent-calibration-evidence/raw/4974593d2808ab96-index.html",
+              "role": "native_directory_index",
+              "sha256": "242fdb51357e71dc6646db0721439bb94797b54086c12af869cec0fc030d352b",
+              "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2020/01/"
+            },
+            {
+              "bytes": 3654885,
+              "path": "/private/tmp/sep-independent-calibration-evidence/raw/6160507559e2a253-ops_seis-l1b-sgps_g16_d20200102_v0-0-0.nc",
+              "role": "native_sgps",
+              "sha256": "29f5258a4edc16eebde2dcd6c599d1effffff5dccb9ba96c225d58d9b3a27b5e",
+              "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2020/01/ops_seis-l1b-sgps_g16_d20200102_v0-0-0.nc"
+            },
+            {
+              "bytes": 3755588,
+              "path": "/private/tmp/sep-independent-calibration-evidence/raw/g15_epead_p17ew_5m_20200101_20200131.csv",
+              "role": "legacy",
+              "sha256": "b565d81dbc096267ec5035efc7be220e2819b8c95d082774909ec07bdff81f90",
+              "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2020/01/goes15/csv/g15_epead_p17ew_5m_20200101_20200131.csv"
+            },
+            {
+              "bytes": 3277934,
+              "path": "/private/tmp/sep-independent-calibration-evidence/raw/g15_epead_cpflux_5m_20200101_20200131.csv",
+              "role": "integral",
+              "sha256": "93910c3a3d48c596422eb51c5514478299f416b5ba3a8a45fcbf2a7f39c1c43f",
+              "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2020/01/goes15/csv/g15_epead_cpflux_5m_20200101_20200131.csv"
+            }
+          ],
+          "training_valid_pairs": 575
+        },
+        "per_regime_validation_targets": {
+          "event": "unchanged original held-out GOES-16 L2 parent estimates",
+          "quiet": "measured GOES-15 W-labelled UNCOR observations on declared complete quiet test days"
+        },
+        "planned_days": [
+          [
+            "2020-11-29",
+            "train",
+            "quiet"
+          ],
+          [
+            "2021-10-28",
+            "train",
+            "event"
+          ],
+          [
+            "2021-11-02",
+            "train",
+            "quiet"
+          ],
+          [
+            "2021-10-29",
+            "validation",
+            "event"
+          ],
+          [
+            "2021-11-01",
+            "validation",
+            "quiet"
+          ],
+          [
+            "2024-05-11",
+            "train",
+            "event"
+          ],
+          [
+            "2024-09-14",
+            "train",
+            "event"
+          ],
+          [
+            "2024-10-09",
+            "train",
+            "event"
+          ],
+          [
+            "2024-01-02",
+            "validation",
+            "quiet"
+          ],
+          [
+            "2024-05-12",
+            "validation",
+            "event"
+          ],
+          [
+            "2024-10-10",
+            "validation",
+            "event"
+          ]
+        ],
+        "scope_note": "This is an empirically validated bridge to modeled legacy-equivalent values, not direct validation against a live legacy instrument.",
+        "target_definition": "Same-time passed G16 L2 reference response estimates",
+        "unavailable_days": [
+          {
+            "day": "2021-11-01",
+            "reason": "Calibrate one source group at a time: source_detector",
+            "split": "validation"
+          }
+        ],
+        "upstream_reference_coverage": {
+          "event": {
+            "reference_coverage": 0.7442129629629629,
+            "reference_supported_rows": 643,
+            "requested_rows": 864
+          },
+          "quiet": {
+            "reference_coverage": 0.9930555555555556,
+            "reference_supported_rows": 286,
+            "requested_rows": 288
+          }
+        }
+      },
+      "reference_grid_MeV": [
+        1.378404875209022,
+        2.090454496036687,
+        2.7964262908219126,
+        4.701063709417263,
+        8.831760866327848,
+        17.320508075688775,
+        31.622776601683793,
+        56.568542494923804,
+        90.64766957842876,
+        108.08330120791094,
+        133.04134695650072,
+        203.100960115899,
+        370.80992435478316
+      ],
+      "reference_kind": "calibrated_reference_bridge",
+      "reference_quantity": "GOES-15 EPEAD W-labelled UNCOR differential channel-equivalent estimate",
+      "schema": "sep-proton-response-calibration-v2",
+      "status": "passed",
+      "training_fingerprint": "617a94670326254cb9d74bc7f9780c498ff6f7a5a689f9537337e83f34169f67",
+      "training_period": [
+        "2020-01-01 00:00:00+00:00",
+        "2024-10-09 11:50:00+00:00"
+      ],
+      "units": "protons/(cm^2 s sr MeV)",
+      "validation_gates": {
+        "maximum_event_median_absolute_relative_error": 0.35,
+        "maximum_event_median_relative_bias": 0.3,
+        "maximum_quiet_median_absolute_relative_error": 0.35,
+        "maximum_quiet_median_relative_bias": 0.2,
+        "minimum_event_r2": 0.8,
+        "minimum_training_pairs": 200,
+        "minimum_validation_coverage": 0.95,
+        "minimum_validation_pairs_per_regime": 100
+      },
+      "validation_target_note": "Mixed references: quiet validation uses untouched measured GOES-15 January-trained offset tests; event validation uses original held-out parent-model estimates. Original parent quiet regression is retained separately."
+    },
+    {
+      "applicability": {
+        "allow_extrapolation": false,
+        "allowed_energy_bases": [
+          "native_L2_DiffProtonEffectiveEnergy"
+        ],
+        "energy_grid_rtol": 0.005,
+        "numeric_energy_grid_required": true,
+        "source_key": {
+          "energy_coordinate_basis": "native_L2_DiffProtonEffectiveEnergy",
+          "source_detector": "SGPS-X physical west",
+          "source_product": "NOAA_SGPS_L2_AVG5M",
+          "source_satellite": "GOES-18"
+        }
+      },
+      "calibration_id": "65b3e8e5deb7e43e0eb897561a812fdb85b95a7b44954ad750b458b7303c220d",
+      "created_utc": "2026-12-08T18:38:44.929528+00:00",
+      "failure_reasons": [],
+      "heldout_period": [
+        "2024-01-02 00:00:00+00:00",
+        "2025-02-24 23:55:00+00:00"
+      ],
+      "limitations": [
+        "Estimated legacy-instrument-equivalent values, not native EPEAD measurements",
+        "Validation is limited to the stated simultaneous products, source key, energy grid and tested spectral envelope",
+        "Quiet background matching does not establish calibrated physical interplanetary proton flux",
+        "A source bridge inherits reference-model errors; held-out agreement is not independent legacy validation",
+        "Interpolation, later gap filling and future classifier scores do not establish instrument calibration"
+      ],
+      "lineage": [
+        "2b167ba31d7a5423b8b6aa4dc309f1cbaca7c7763b54323baabe242b1eb96d93"
+      ],
+      "method": "Nonnegative response from native channels at/above the legacy nominal lower band energy plus nonnegative intercept; four relative-Huber NNLS fits; no population mean matching",
+      "models": {
+        "P3": {
+          "active_channels": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "coefficients": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            1.6159967698853155,
+            1.9099318074245157,
+            1.3804414267382943,
+            0.000564878058570714,
+            0.239714621285688,
+            0.04673189731509603,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "failure_reasons": [],
+          "feature_scales": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            12.376873008906843,
+            3.3785358536988497,
+            1.1369823012501004,
+            0.30318326316773897,
+            0.0987876148428768,
+            0.05561118523473853,
+            0.03802862338488924,
+            0.022803673346061263,
+            0.0017339885062028783
+          ],
+          "input_upper_bounds": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            244.6359246969223,
+            50.484441220760345,
+            5.606101360172033,
+            0.5291728302836418,
+            0.145909478305839,
+            0.09073832916328683,
+            0.062305938627105206,
+            0.0415697468270082,
+            0.0038908406168047804
+          ],
+          "intercept": 0.0305512925061409,
+          "minimum_response_energy_MeV": 6.5,
+          "passed": true,
+          "required_channels": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "training_pairs": 1003,
+          "training_relative_error_floor": 0.07128149744484559,
+          "training_requested_rows": 1004,
+          "validation": {
+            "event": {
+              "absolute_error_p95": 3.452829415379734,
+              "coverage": 0.9984447900466563,
+              "median_absolute_relative_error": 0.11623570507666808,
+              "median_relative_bias": -0.008892081958140396,
+              "observed_median": 0.4007686472977511,
+              "predicted_median": 0.3539235891157953,
+              "r2": 0.970491093841848,
+              "requested_rows": 643,
+              "valid_pairs": 642
+            },
+            "quiet": {
+              "absolute_error_p95": 0.054362672663940625,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.11963660359082612,
+              "median_relative_bias": 0.06751211501844645,
+              "observed_median": 0.061400494307147106,
+              "predicted_median": 0.04843032744094898,
+              "r2": 0.6170123201388874,
+              "requested_rows": 574,
+              "valid_pairs": 574
+            }
+          }
+        },
+        "P4": {
+          "active_channels": [
+            5,
+            6,
+            7
+          ],
+          "coefficients": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.6959546633453566,
+            1.4647205292808385,
+            0.1040869232411273,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "failure_reasons": [],
+          "feature_scales": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            3.3785358536988497,
+            1.1369823012501004,
+            0.30318326316773897,
+            0.0987876148428768,
+            0.05561118523473853,
+            0.03802862338488924,
+            0.022803673346061263,
+            0.0017339885062028783
+          ],
+          "input_upper_bounds": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            50.484441220760345,
+            5.606101360172033,
+            0.5291728302836418,
+            0.145909478305839,
+            0.09073832916328683,
+            0.062305938627105206,
+            0.0415697468270082,
+            0.0038908406168047804
+          ],
+          "intercept": 0.013364670891104598,
+          "minimum_response_energy_MeV": 15.0,
+          "passed": true,
+          "required_channels": [
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "training_pairs": 1003,
+          "training_relative_error_floor": 0.0205621396287353,
+          "training_requested_rows": 1004,
+          "validation": {
+            "event": {
+              "absolute_error_p95": 0.2986351091051107,
+              "coverage": 0.9984447900466563,
+              "median_absolute_relative_error": 0.10522712409807544,
+              "median_relative_bias": -0.027617532833591862,
+              "observed_median": 0.13917815257236013,
+              "predicted_median": 0.13942581819728733,
+              "r2": 0.989604711506161,
+              "requested_rows": 643,
+              "valid_pairs": 642
+            },
+            "quiet": {
+              "absolute_error_p95": 0.022633031050734886,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.09133269739554684,
+              "median_relative_bias": 0.0029354563475630924,
+              "observed_median": 0.02087154865831901,
+              "predicted_median": 0.01950448547941077,
+              "r2": 0.8304484408213214,
+              "requested_rows": 574,
+              "valid_pairs": 574
+            }
+          }
+        },
+        "P5": {
+          "active_channels": [
+            7,
+            8,
+            9,
+            10,
+            12
+          ],
+          "coefficients": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.34889073480583926,
+            0.09225251130344772,
+            0.004296615332730962,
+            0.0004846584942460691,
+            0.0,
+            0.0010241260353215978
+          ],
+          "failure_reasons": [],
+          "feature_scales": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.30318326316773897,
+            0.0987876148428768,
+            0.05561118523473853,
+            0.03802862338488924,
+            0.022803673346061263,
+            0.0017339885062028783
+          ],
+          "input_upper_bounds": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.5291728302836418,
+            0.145909478305839,
+            0.09073832916328683,
+            0.062305938627105206,
+            0.0415697468270082,
+            0.0038908406168047804
+          ],
+          "intercept": 0.013473158802655073,
+          "minimum_response_energy_MeV": 40.0,
+          "passed": true,
+          "required_channels": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "training_pairs": 1003,
+          "training_relative_error_floor": 0.014371916502950877,
+          "training_requested_rows": 1004,
+          "validation": {
+            "event": {
+              "absolute_error_p95": 0.010260053523024412,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.053441456906306195,
+              "median_relative_bias": -0.003472579397896358,
+              "observed_median": 0.028222270892180962,
+              "predicted_median": 0.028301026890238425,
+              "r2": 0.9885884728741294,
+              "requested_rows": 643,
+              "valid_pairs": 643
+            },
+            "quiet": {
+              "absolute_error_p95": 0.0019188530951076462,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.04016716449431873,
+              "median_relative_bias": 0.002722416924658577,
+              "observed_median": 0.015033388778408536,
+              "predicted_median": 0.015066765329924856,
+              "r2": 0.6775078849319592,
+              "requested_rows": 574,
+              "valid_pairs": 574
+            }
+          }
+        },
+        "P6": {
+          "active_channels": [
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "coefficients": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.01561481730346714,
+            0.002165971187777497,
+            0.002286239285174025,
+            0.009586254605649705,
+            0.0010644946239819798
+          ],
+          "failure_reasons": [],
+          "feature_scales": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.0987876148428768,
+            0.05561118523473853,
+            0.03802862338488924,
+            0.022803673346061263,
+            0.0017339885062028783
+          ],
+          "input_upper_bounds": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.145909478305839,
+            0.09073832916328683,
+            0.062305938627105206,
+            0.0415697468270082,
+            0.0038908406168047804
+          ],
+          "intercept": 0.004065656676633388,
+          "minimum_response_energy_MeV": 80.0,
+          "passed": true,
+          "required_channels": [
+            8,
+            9,
+            10,
+            11,
+            12
+          ],
+          "training_pairs": 1003,
+          "training_relative_error_floor": 0.0043002822931783235,
+          "training_requested_rows": 1004,
+          "validation": {
+            "event": {
+              "absolute_error_p95": 0.0006373024526727869,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.02796730828316385,
+              "median_relative_bias": 0.006415872023795455,
+              "observed_median": 0.004819515931645581,
+              "predicted_median": 0.004880278701391609,
+              "r2": 0.9715039488829709,
+              "requested_rows": 643,
+              "valid_pairs": 643
+            },
+            "quiet": {
+              "absolute_error_p95": 0.0002141916652340713,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.017037338744801955,
+              "median_relative_bias": 0.0027627810041619405,
+              "observed_median": 0.0043334639378794695,
+              "predicted_median": 0.004342615448334213,
+              "r2": 0.0853907317705781,
+              "requested_rows": 574,
+              "valid_pairs": 574
+            }
+          }
+        },
+        "P7": {
+          "active_channels": [
+            10,
+            11,
+            12
+          ],
+          "coefficients": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.003449662022844313,
+            0.005596247932122146,
+            0.00036776333961904904
+          ],
+          "failure_reasons": [],
+          "feature_scales": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.03802862338488924,
+            0.022803673346061263,
+            0.0017339885062028783
+          ],
+          "input_upper_bounds": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.062305938627105206,
+            0.0415697468270082,
+            0.0038908406168047804
+          ],
+          "intercept": 0.002211186732687079,
+          "minimum_response_energy_MeV": 110.0,
+          "passed": true,
+          "required_channels": [
+            10,
+            11,
+            12
+          ],
+          "training_pairs": 1003,
+          "training_relative_error_floor": 0.0023083677328759678,
+          "training_requested_rows": 1004,
+          "validation": {
+            "event": {
+              "absolute_error_p95": 0.00028098669778522895,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.025709469321351763,
+              "median_relative_bias": 0.0035733474081982575,
+              "observed_median": 0.002441449747040146,
+              "predicted_median": 0.002465319136069172,
+              "r2": 0.9301252968697705,
+              "requested_rows": 643,
+              "valid_pairs": 643
+            },
+            "quiet": {
+              "absolute_error_p95": 0.0001138477150134369,
+              "coverage": 1.0,
+              "median_absolute_relative_error": 0.016997576196650488,
+              "median_relative_bias": 0.003624312533323848,
+              "observed_median": 0.002331110606913144,
+              "predicted_median": 0.0023346608400107343,
+              "r2": -0.23112054401402515,
+              "requested_rows": 574,
+              "valid_pairs": 574
+            }
+          }
+        }
+      },
+      "provenance": {
+        "bridge_plan": "G18L2",
+        "calibration_dates": [
+          "2024-01-01",
+          "2024-01-02",
+          "2024-05-11",
+          "2024-05-12",
+          "2024-09-14",
+          "2024-10-09",
+          "2024-10-10",
+          "2025-01-02",
+          "2025-02-24"
+        ],
+        "coverage_condition": "Bridge validation requested rows are fixed before fit as times with valid simultaneous parent-reference estimates; candidate missing predictions still count against the 95% requirement. Full-pool parent coverage is reported separately.",
+        "native_sources": [
+          {
+            "day": "2024-01-01",
+            "level": "L2",
+            "satellite": 18,
+            "sha256": "b16676e80313f08b7c74f8b90e439ae5d50c37ad621a28a5ed3131652515ee2e",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes18/l2/data/sgps-l2-avg5m/2024/01/sci_sgps-l2-avg5m_g18_d20240101_v3-0-2.nc"
+          },
+          {
+            "day": "2024-01-01",
+            "level": "L2",
+            "satellite": 16,
+            "sha256": "0d32b10669f3e55d4f036b444f0f5ee77ead76ac92a46e7f65ad9fc770ae8de7",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/01/sci_sgps-l2-avg5m_g16_d20240101_v3-0-2.nc"
+          },
+          {
+            "day": "2024-05-11",
+            "level": "L2",
+            "satellite": 18,
+            "sha256": "050920f03057d478f361ea662cc5d8a50bf20261e449c9df02637b7bc5777d81",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes18/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g18_d20240511_v3-0-2.nc"
+          },
+          {
+            "day": "2024-05-11",
+            "level": "L2",
+            "satellite": 16,
+            "sha256": "c515d1218cd56eae62acd559f7d5a0e3a6cd57e7e5695d395c7f53cd8b2e4ea3",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240511_v3-0-2.nc"
+          },
+          {
+            "day": "2024-09-14",
+            "level": "L2",
+            "satellite": 18,
+            "sha256": "87b1856bdd2b0bc8f73675beddaa8dc7393339edf6eb4ff91629a8c5afa9e928",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes18/l2/data/sgps-l2-avg5m/2024/09/sci_sgps-l2-avg5m_g18_d20240914_v3-0-2.nc"
+          },
+          {
+            "day": "2024-09-14",
+            "level": "L2",
+            "satellite": 16,
+            "sha256": "bb49b0524fb4e7d14dc32438c6f86fb1f9c555d2f61d30711d344a26dfb81665",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/09/sci_sgps-l2-avg5m_g16_d20240914_v3-0-2.nc"
+          },
+          {
+            "day": "2024-10-09",
+            "level": "L2",
+            "satellite": 18,
+            "sha256": "8fcefb3fd02a572fc910e25577c5179de890753acad42530e10fdb275799bec7",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes18/l2/data/sgps-l2-avg5m/2024/10/sci_sgps-l2-avg5m_g18_d20241009_v3-0-2.nc"
+          },
+          {
+            "day": "2024-10-09",
+            "level": "L2",
+            "satellite": 16,
+            "sha256": "40c404249818937ede12f08aba968b32ec61bdd216969424d9b8165d5929af43",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/10/sci_sgps-l2-avg5m_g16_d20241009_v3-0-2.nc"
+          },
+          {
+            "day": "2024-01-02",
+            "level": "L2",
+            "satellite": 18,
+            "sha256": "1e2a29f115ad9e92c190d53fe5a1523678878070639f08b9879dd9f757475ef3",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes18/l2/data/sgps-l2-avg5m/2024/01/sci_sgps-l2-avg5m_g18_d20240102_v3-0-2.nc"
+          },
+          {
+            "day": "2024-01-02",
+            "level": "L2",
+            "satellite": 16,
+            "sha256": "32cdbbb8ba0ddf6bb13cafb0c5e4ad841b44dcd7e7419d53671e0ad511c5f2e3",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/01/sci_sgps-l2-avg5m_g16_d20240102_v3-0-2.nc"
+          },
+          {
+            "day": "2024-05-12",
+            "level": "L2",
+            "satellite": 18,
+            "sha256": "25c7912b4198f8bf9fb26c0022c18394df347570e381547da958e8a09584212e",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes18/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g18_d20240512_v3-0-2.nc"
+          },
+          {
+            "day": "2024-05-12",
+            "level": "L2",
+            "satellite": 16,
+            "sha256": "4cc099256096389e009c87f9f1c24ae8538b5253f2c896cadea902e4cd8b84c8",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/05/sci_sgps-l2-avg5m_g16_d20240512_v3-0-2.nc"
+          },
+          {
+            "day": "2024-10-10",
+            "level": "L2",
+            "satellite": 18,
+            "sha256": "0a909a859e60636412085dbd734ed0c0034c0b64ff06a70e08c029f2e0e13ddd",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes18/l2/data/sgps-l2-avg5m/2024/10/sci_sgps-l2-avg5m_g18_d20241010_v3-0-2.nc"
+          },
+          {
+            "day": "2024-10-10",
+            "level": "L2",
+            "satellite": 16,
+            "sha256": "a4555692d5095ad609c0ca44783332c4875b1ffc8cc0888212c74c7fa4a89d1f",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2024/10/sci_sgps-l2-avg5m_g16_d20241010_v3-0-2.nc"
+          },
+          {
+            "day": "2025-01-02",
+            "level": "L2",
+            "satellite": 18,
+            "sha256": "dcfc41551747032c28be2eadc2458af2f800d907ebe43127bce16e6c591e9117",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes18/l2/data/sgps-l2-avg5m/2025/01/sci_sgps-l2-avg5m_g18_d20250102_v3-0-2.nc"
+          },
+          {
+            "day": "2025-01-02",
+            "level": "L2",
+            "satellite": 16,
+            "sha256": "da6c80fb4d294ac18f0c2b7fa256a75a5f53882d6608da3676c762875351a2e3",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2025/01/sci_sgps-l2-avg5m_g16_d20250102_v3-0-2.nc"
+          },
+          {
+            "day": "2025-02-24",
+            "level": "L2",
+            "satellite": 18,
+            "sha256": "e7d2e391a7fb1500698a4af5511d0d2a35e777e904bd27ec52b9fc19bba2b66c",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes18/l2/data/sgps-l2-avg5m/2025/02/sci_sgps-l2-avg5m_g18_d20250224_v3-0-2.nc"
+          },
+          {
+            "day": "2025-02-24",
+            "level": "L2",
+            "satellite": 16,
+            "sha256": "1260162a0093fe0e1605f088cb7554fd22c3ab135e0341fce26b6476cf782b3f",
+            "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/sgps-l2-avg5m/2025/02/sci_sgps-l2-avg5m_g16_d20250224_v3-0-2.nc"
+          }
+        ],
+        "planned_days": [
+          [
+            "2024-01-01",
+            "train",
+            "quiet"
+          ],
+          [
+            "2024-05-11",
+            "train",
+            "event"
+          ],
+          [
+            "2024-09-14",
+            "train",
+            "event"
+          ],
+          [
+            "2024-10-09",
+            "train",
+            "event"
+          ],
+          [
+            "2024-01-02",
+            "validation",
+            "quiet"
+          ],
+          [
+            "2024-05-12",
+            "validation",
+            "event"
+          ],
+          [
+            "2024-10-10",
+            "validation",
+            "event"
+          ],
+          [
+            "2025-01-02",
+            "validation",
+            "quiet"
+          ],
+          [
+            "2025-02-24",
+            "validation",
+            "event"
+          ]
+        ],
+        "scope_note": "This is an empirically validated bridge to modeled legacy-equivalent values, not direct validation against a live legacy instrument.",
+        "target_definition": "Same-time passed G16 L2 reference response estimates",
+        "unavailable_days": [],
+        "upstream_reference_coverage": {
+          "event": {
+            "reference_coverage": 0.7442129629629629,
+            "reference_supported_rows": 643,
+            "requested_rows": 864
+          },
+          "quiet": {
+            "reference_coverage": 0.9965277777777778,
+            "reference_supported_rows": 574,
+            "requested_rows": 576
+          }
+        }
+      },
+      "reference_grid_MeV": [
+        1.3773887939453124,
+        2.09045458984375,
+        2.777660888671875,
+        4.69382568359375,
+        8.01498583984375,
+        16.45791015625,
+        31.292171875,
+        56.1871875,
+        88.8585390625,
+        106.7797734375,
+        126.0927890625,
+        187.48784375,
+        322.6918125
+      ],
+      "reference_kind": "calibrated_reference_bridge",
+      "reference_quantity": "GOES-15 EPEAD W-labelled UNCOR differential channel-equivalent estimate",
+      "schema": "sep-proton-response-calibration-v2",
+      "status": "passed",
+      "training_fingerprint": "67cbea331b1efe48cf5d7847fc1428e746fc65847efb1bdaf0a92b6d4b81d822",
+      "training_period": [
+        "2024-01-01 00:00:00+00:00",
+        "2024-10-09 11:50:00+00:00"
+      ],
+      "units": "protons/(cm^2 s sr MeV)",
+      "validation_gates": {
+        "maximum_event_median_absolute_relative_error": 0.35,
+        "maximum_event_median_relative_bias": 0.3,
+        "maximum_quiet_median_absolute_relative_error": 0.35,
+        "maximum_quiet_median_relative_bias": 0.2,
+        "minimum_event_r2": 0.8,
+        "minimum_training_pairs": 200,
+        "minimum_validation_coverage": 0.95,
+        "minimum_validation_pairs_per_regime": 100
+      },
+      "validation_target_note": "Held-out targets are reference-model estimates, not new legacy observations"
+    }
+  ],
+  "background_adjustment_evidence": {
+    "frozen_offset_sha256": "bdb174aff77d9b7ed901048051b28ece9cc2913566b1868865f55cd930132c61",
+    "measured_test_report_sha256": "dcc9dd6970e53cda357d7a0c385dca78dbcb3190976427b73610ebeda05e67ac",
+    "original_bank_sha256": "3c96bcf914e9ddeb07b29aa393f035b16d60ea35d37d2153300d07620b23c185",
+    "original_regression_report_sha256": "f3e4af51c58d72c48dcf698d9df1ffaf2973d5e42eba2e700756fa5b55094c4e"
+  },
+  "coverage": [
+    {
+      "bridge_plan": "G16L1b",
+      "calibration_id": "57a80a2d140df86956390146ef9818cea36b6cfc745a39f72f45a1ef03ce872a",
+      "failure_reasons": [],
+      "planned_days": 11,
+      "source_key": {
+        "energy_coordinate_basis": "geometric_mean_of_native_L1b_nominal_label_bounds",
+        "source_detector": "SGPS-X physical west",
+        "source_product": "NOAA_SGPS_L1B_VALID_1S_TO_5MIN",
+        "source_satellite": "GOES-16"
+      },
+      "status": "passed",
+      "unavailable_days": [
+        {
+          "day": "2021-11-01",
+          "reason": "Calibrate one source group at a time: source_detector",
+          "split": "validation"
+        }
+      ],
+      "upstream_reference_coverage": {
+        "event": {
+          "reference_coverage": 0.7442129629629629,
+          "reference_supported_rows": 643,
+          "requested_rows": 864
+        },
+        "quiet": {
+          "reference_coverage": 0.9930555555555556,
+          "reference_supported_rows": 286,
+          "requested_rows": 288
+        }
+      },
+      "validation": {
+        "P3": {
+          "event": {
+            "absolute_error_p95": 1.6408472165103944,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.0467620754145861,
+            "median_relative_bias": 0.02115759805097417,
+            "observed_median": 1.1399746400545956,
+            "predicted_median": 1.1174901383840496,
+            "r2": 0.9033302033284374,
+            "requested_rows": 643,
+            "valid_pairs": 643
+          },
+          "quiet": {
+            "absolute_error_p95": 0.16723055348179466,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.043330296866500806,
+            "median_relative_bias": -0.008388893552419119,
+            "observed_median": 0.14209200534968114,
+            "predicted_median": 0.13392080016714675,
+            "r2": -0.1463581135708807,
+            "requested_rows": 286,
+            "valid_pairs": 286
+          }
+        },
+        "P4": {
+          "event": {
+            "absolute_error_p95": 0.22392141551852088,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.05410886164473028,
+            "median_relative_bias": 0.034916436086698255,
+            "observed_median": 0.6110682356598739,
+            "predicted_median": 0.6228629928530383,
+            "r2": 0.8486651834350015,
+            "requested_rows": 643,
+            "valid_pairs": 643
+          },
+          "quiet": {
+            "absolute_error_p95": 0.034162044338784545,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.04433791401945952,
+            "median_relative_bias": 0.030859030306537916,
+            "observed_median": 0.062211844700303054,
+            "predicted_median": 0.06302998902791494,
+            "r2": 0.6612896268295512,
+            "requested_rows": 286,
+            "valid_pairs": 286
+          }
+        },
+        "P5": {
+          "event": {
+            "absolute_error_p95": 0.0023254552008303004,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.004295922374722205,
+            "median_relative_bias": 0.0009991341814798993,
+            "observed_median": 0.09740363145070517,
+            "predicted_median": 0.09733579704846011,
+            "r2": 0.999882498562682,
+            "requested_rows": 643,
+            "valid_pairs": 643
+          },
+          "quiet": {
+            "absolute_error_p95": 0.00025081764701511463,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.005850284707752729,
+            "median_relative_bias": 0.001809147530528965,
+            "observed_median": 0.016996325727963252,
+            "predicted_median": 0.01692646330085261,
+            "r2": 0.9873844803165681,
+            "requested_rows": 286,
+            "valid_pairs": 286
+          }
+        },
+        "P6": {
+          "event": {
+            "absolute_error_p95": 0.0007468645873411631,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.016570942931039667,
+            "median_relative_bias": 0.0066049158058034685,
+            "observed_median": 0.008994165984118355,
+            "predicted_median": 0.009135295749484585,
+            "r2": 0.998286398383997,
+            "requested_rows": 643,
+            "valid_pairs": 643
+          },
+          "quiet": {
+            "absolute_error_p95": 9.647800479767711e-05,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.008316670557412587,
+            "median_relative_bias": 0.0031195215045519697,
+            "observed_median": 0.0044094540862496465,
+            "predicted_median": 0.004416218696679221,
+            "r2": 0.7014427784730908,
+            "requested_rows": 286,
+            "valid_pairs": 286
+          }
+        },
+        "P7": {
+          "event": {
+            "absolute_error_p95": 0.0008433935020707177,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.03569378330367301,
+            "median_relative_bias": 0.00016414906312456345,
+            "observed_median": 0.0037969109640461018,
+            "predicted_median": 0.003944476189153535,
+            "r2": 0.9820116932570688,
+            "requested_rows": 643,
+            "valid_pairs": 643
+          },
+          "quiet": {
+            "absolute_error_p95": 7.332392244761919e-05,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.01193158747053541,
+            "median_relative_bias": 0.004558453622686698,
+            "observed_median": 0.0023629242987903156,
+            "predicted_median": 0.002366138015388185,
+            "r2": 0.3010716468285751,
+            "requested_rows": 286,
+            "valid_pairs": 286
+          }
+        }
+      }
+    },
+    {
+      "bridge_plan": "G17L2",
+      "reason": "Too few simultaneous training observations for P3",
+      "source_key": {
+        "energy_coordinate_basis": "native_L2_DiffProtonEffectiveEnergy",
+        "source_detector": "unknown yaw; rejected",
+        "source_product": "NOAA_SGPS_L2_AVG5M",
+        "source_satellite": "GOES-17"
+      },
+      "status": "failed",
+      "unavailable_days": [
+        {
+          "day": "2021-11-01",
+          "reason": "Calibrate one source group at a time: source_detector",
+          "split": "validation"
+        }
+      ]
+    },
+    {
+      "bridge_plan": "G18L2",
+      "calibration_id": "65b3e8e5deb7e43e0eb897561a812fdb85b95a7b44954ad750b458b7303c220d",
+      "failure_reasons": [],
+      "planned_days": 9,
+      "source_key": {
+        "energy_coordinate_basis": "native_L2_DiffProtonEffectiveEnergy",
+        "source_detector": "SGPS-X physical west",
+        "source_product": "NOAA_SGPS_L2_AVG5M",
+        "source_satellite": "GOES-18"
+      },
+      "status": "passed",
+      "unavailable_days": [],
+      "upstream_reference_coverage": {
+        "event": {
+          "reference_coverage": 0.7442129629629629,
+          "reference_supported_rows": 643,
+          "requested_rows": 864
+        },
+        "quiet": {
+          "reference_coverage": 0.9965277777777778,
+          "reference_supported_rows": 574,
+          "requested_rows": 576
+        }
+      },
+      "validation": {
+        "P3": {
+          "event": {
+            "absolute_error_p95": 3.452829415379734,
+            "coverage": 0.9984447900466563,
+            "median_absolute_relative_error": 0.11623570507666808,
+            "median_relative_bias": -0.008892081958140396,
+            "observed_median": 0.4007686472977511,
+            "predicted_median": 0.3539235891157953,
+            "r2": 0.970491093841848,
+            "requested_rows": 643,
+            "valid_pairs": 642
+          },
+          "quiet": {
+            "absolute_error_p95": 0.054362672663940625,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.11963660359082612,
+            "median_relative_bias": 0.06751211501844645,
+            "observed_median": 0.061400494307147106,
+            "predicted_median": 0.04843032744094898,
+            "r2": 0.6170123201388874,
+            "requested_rows": 574,
+            "valid_pairs": 574
+          }
+        },
+        "P4": {
+          "event": {
+            "absolute_error_p95": 0.2986351091051107,
+            "coverage": 0.9984447900466563,
+            "median_absolute_relative_error": 0.10522712409807544,
+            "median_relative_bias": -0.027617532833591862,
+            "observed_median": 0.13917815257236013,
+            "predicted_median": 0.13942581819728733,
+            "r2": 0.989604711506161,
+            "requested_rows": 643,
+            "valid_pairs": 642
+          },
+          "quiet": {
+            "absolute_error_p95": 0.022633031050734886,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.09133269739554684,
+            "median_relative_bias": 0.0029354563475630924,
+            "observed_median": 0.02087154865831901,
+            "predicted_median": 0.01950448547941077,
+            "r2": 0.8304484408213214,
+            "requested_rows": 574,
+            "valid_pairs": 574
+          }
+        },
+        "P5": {
+          "event": {
+            "absolute_error_p95": 0.010260053523024412,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.053441456906306195,
+            "median_relative_bias": -0.003472579397896358,
+            "observed_median": 0.028222270892180962,
+            "predicted_median": 0.028301026890238425,
+            "r2": 0.9885884728741294,
+            "requested_rows": 643,
+            "valid_pairs": 643
+          },
+          "quiet": {
+            "absolute_error_p95": 0.0019188530951076462,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.04016716449431873,
+            "median_relative_bias": 0.002722416924658577,
+            "observed_median": 0.015033388778408536,
+            "predicted_median": 0.015066765329924856,
+            "r2": 0.6775078849319592,
+            "requested_rows": 574,
+            "valid_pairs": 574
+          }
+        },
+        "P6": {
+          "event": {
+            "absolute_error_p95": 0.0006373024526727869,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.02796730828316385,
+            "median_relative_bias": 0.006415872023795455,
+            "observed_median": 0.004819515931645581,
+            "predicted_median": 0.004880278701391609,
+            "r2": 0.9715039488829709,
+            "requested_rows": 643,
+            "valid_pairs": 643
+          },
+          "quiet": {
+            "absolute_error_p95": 0.0002141916652340713,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.017037338744801955,
+            "median_relative_bias": 0.0027627810041619405,
+            "observed_median": 0.0043334639378794695,
+            "predicted_median": 0.004342615448334213,
+            "r2": 0.0853907317705781,
+            "requested_rows": 574,
+            "valid_pairs": 574
+          }
+        },
+        "P7": {
+          "event": {
+            "absolute_error_p95": 0.00028098669778522895,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.025709469321351763,
+            "median_relative_bias": 0.0035733474081982575,
+            "observed_median": 0.002441449747040146,
+            "predicted_median": 0.002465319136069172,
+            "r2": 0.9301252968697705,
+            "requested_rows": 643,
+            "valid_pairs": 643
+          },
+          "quiet": {
+            "absolute_error_p95": 0.0001138477150134369,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.016997576196650488,
+            "median_relative_bias": 0.003624312533323848,
+            "observed_median": 0.002331110606913144,
+            "predicted_median": 0.0023346608400107343,
+            "r2": -0.23112054401402515,
+            "requested_rows": 574,
+            "valid_pairs": 574
+          }
+        }
+      }
+    },
+    {
+      "bridge_plan": "G19L2",
+      "calibration_id": "fe257d149e2fd96342218e0dfe9505dc654a3830dac31dd358d66d0f6067fed6",
+      "failure_reasons": [
+        "P3: quiet: too few held-out pairs",
+        "P3: quiet: held-out coverage below requirement",
+        "P3: quiet: median relative bias exceeds requirement",
+        "P3: quiet: median absolute relative error exceeds requirement",
+        "P4: quiet: too few held-out pairs",
+        "P4: quiet: held-out coverage below requirement",
+        "P4: quiet: median relative bias exceeds requirement",
+        "P4: quiet: median absolute relative error exceeds requirement",
+        "P5: quiet: too few held-out pairs",
+        "P5: quiet: held-out coverage below requirement",
+        "P5: quiet: median relative bias exceeds requirement",
+        "P5: quiet: median absolute relative error exceeds requirement",
+        "P6: quiet: too few held-out pairs",
+        "P6: quiet: held-out coverage below requirement",
+        "P6: quiet: median relative bias exceeds requirement",
+        "P6: quiet: median absolute relative error exceeds requirement",
+        "P6: event: R2 below requirement",
+        "P7: quiet: too few held-out pairs",
+        "P7: quiet: held-out coverage below requirement",
+        "P7: quiet: median relative bias exceeds requirement",
+        "P7: quiet: median absolute relative error exceeds requirement",
+        "P7: event: R2 below requirement"
+      ],
+      "planned_days": 8,
+      "source_key": {
+        "energy_coordinate_basis": "native_L2_DiffProtonEffectiveEnergy",
+        "source_detector": "SGPS-X physical west",
+        "source_product": "NOAA_SGPS_L2_AVG5M",
+        "source_satellite": "GOES-19"
+      },
+      "status": "failed",
+      "unavailable_days": [],
+      "upstream_reference_coverage": {
+        "event": {
+          "reference_coverage": 0.5925925925925926,
+          "reference_supported_rows": 512,
+          "requested_rows": 864
+        },
+        "quiet": {
+          "reference_coverage": 0.0,
+          "reference_supported_rows": 0,
+          "requested_rows": 0
+        }
+      },
+      "validation": {
+        "P3": {
+          "event": {
+            "absolute_error_p95": 1.999423698855809,
+            "coverage": 0.998046875,
+            "median_absolute_relative_error": 0.10047525777360022,
+            "median_relative_bias": -0.06218783779471282,
+            "observed_median": 1.017458012163085,
+            "predicted_median": 0.9203770285193286,
+            "r2": 0.9876425717065936,
+            "requested_rows": 512,
+            "valid_pairs": 511
+          },
+          "quiet": {
+            "absolute_error_p95": null,
+            "coverage": 0.0,
+            "median_absolute_relative_error": null,
+            "median_relative_bias": null,
+            "observed_median": null,
+            "predicted_median": null,
+            "r2": null,
+            "requested_rows": 0,
+            "valid_pairs": 0
+          }
+        },
+        "P4": {
+          "event": {
+            "absolute_error_p95": 0.734239129049397,
+            "coverage": 0.998046875,
+            "median_absolute_relative_error": 0.11276716270324905,
+            "median_relative_bias": -0.10508555757576021,
+            "observed_median": 0.20032906207423157,
+            "predicted_median": 0.18201475829720482,
+            "r2": 0.984658369981628,
+            "requested_rows": 512,
+            "valid_pairs": 511
+          },
+          "quiet": {
+            "absolute_error_p95": null,
+            "coverage": 0.0,
+            "median_absolute_relative_error": null,
+            "median_relative_bias": null,
+            "observed_median": null,
+            "predicted_median": null,
+            "r2": null,
+            "requested_rows": 0,
+            "valid_pairs": 0
+          }
+        },
+        "P5": {
+          "event": {
+            "absolute_error_p95": 0.2651384237627517,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.0995262242157271,
+            "median_relative_bias": -0.0932061033616376,
+            "observed_median": 0.020427030202848924,
+            "predicted_median": 0.01880124292422304,
+            "r2": 0.8067933961850672,
+            "requested_rows": 512,
+            "valid_pairs": 512
+          },
+          "quiet": {
+            "absolute_error_p95": null,
+            "coverage": 0.0,
+            "median_absolute_relative_error": null,
+            "median_relative_bias": null,
+            "observed_median": null,
+            "predicted_median": null,
+            "r2": null,
+            "requested_rows": 0,
+            "valid_pairs": 0
+          }
+        },
+        "P6": {
+          "event": {
+            "absolute_error_p95": 0.01977873333446111,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.0167206509152642,
+            "median_relative_bias": -0.006681892184799976,
+            "observed_median": 0.004397467896429234,
+            "predicted_median": 0.004380089285618428,
+            "r2": 0.5939780571086015,
+            "requested_rows": 512,
+            "valid_pairs": 512
+          },
+          "quiet": {
+            "absolute_error_p95": null,
+            "coverage": 0.0,
+            "median_absolute_relative_error": null,
+            "median_relative_bias": null,
+            "observed_median": null,
+            "predicted_median": null,
+            "r2": null,
+            "requested_rows": 0,
+            "valid_pairs": 0
+          }
+        },
+        "P7": {
+          "event": {
+            "absolute_error_p95": 0.007691490508849574,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.014394577678342513,
+            "median_relative_bias": -0.00266129135151566,
+            "observed_median": 0.00233651756932474,
+            "predicted_median": 0.0023350611388463158,
+            "r2": 0.1902749071676857,
+            "requested_rows": 512,
+            "valid_pairs": 512
+          },
+          "quiet": {
+            "absolute_error_p95": null,
+            "coverage": 0.0,
+            "median_absolute_relative_error": null,
+            "median_relative_bias": null,
+            "observed_median": null,
+            "predicted_median": null,
+            "r2": null,
+            "requested_rows": 0,
+            "valid_pairs": 0
+          }
+        }
+      }
+    },
+    {
+      "bridge_plan": "G19L2",
+      "calibration_id": "6542354c4eaf7fa37d71530bd1474605740d6776a66004cec69a55c7b0442f76",
+      "failure_reasons": [
+        "P3: event: too few held-out pairs",
+        "P3: event: held-out coverage below requirement",
+        "P3: event: median relative bias exceeds requirement",
+        "P3: event: median absolute relative error exceeds requirement",
+        "P3: event: R2 below requirement",
+        "P4: event: too few held-out pairs",
+        "P4: event: held-out coverage below requirement",
+        "P4: event: median relative bias exceeds requirement",
+        "P4: event: median absolute relative error exceeds requirement",
+        "P4: event: R2 below requirement",
+        "P5: event: too few held-out pairs",
+        "P5: event: held-out coverage below requirement",
+        "P5: event: median relative bias exceeds requirement",
+        "P5: event: median absolute relative error exceeds requirement",
+        "P5: event: R2 below requirement",
+        "P6: event: too few held-out pairs",
+        "P6: event: held-out coverage below requirement",
+        "P6: event: median relative bias exceeds requirement",
+        "P6: event: median absolute relative error exceeds requirement",
+        "P6: event: R2 below requirement",
+        "P7: event: too few held-out pairs",
+        "P7: event: held-out coverage below requirement",
+        "P7: event: median relative bias exceeds requirement",
+        "P7: event: median absolute relative error exceeds requirement",
+        "P7: event: R2 below requirement"
+      ],
+      "planned_days": 8,
+      "source_key": {
+        "energy_coordinate_basis": "native_L2_DiffProtonEffectiveEnergy",
+        "source_detector": "SGPS+X physical west",
+        "source_product": "NOAA_SGPS_L2_AVG5M",
+        "source_satellite": "GOES-19"
+      },
+      "status": "failed",
+      "unavailable_days": [],
+      "upstream_reference_coverage": {
+        "event": {
+          "reference_coverage": 0.0,
+          "reference_supported_rows": 0,
+          "requested_rows": 0
+        },
+        "quiet": {
+          "reference_coverage": 1.0,
+          "reference_supported_rows": 288,
+          "requested_rows": 288
+        }
+      },
+      "validation": {
+        "P3": {
+          "event": {
+            "absolute_error_p95": null,
+            "coverage": 0.0,
+            "median_absolute_relative_error": null,
+            "median_relative_bias": null,
+            "observed_median": null,
+            "predicted_median": null,
+            "r2": null,
+            "requested_rows": 0,
+            "valid_pairs": 0
+          },
+          "quiet": {
+            "absolute_error_p95": 0.007173218268649503,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.06519179689211252,
+            "median_relative_bias": -0.02420140834206269,
+            "observed_median": 0.03996425105058822,
+            "predicted_median": 0.03877583185095044,
+            "r2": -0.2474648869971452,
+            "requested_rows": 288,
+            "valid_pairs": 288
+          }
+        },
+        "P4": {
+          "event": {
+            "absolute_error_p95": null,
+            "coverage": 0.0,
+            "median_absolute_relative_error": null,
+            "median_relative_bias": null,
+            "observed_median": null,
+            "predicted_median": null,
+            "r2": null,
+            "requested_rows": 0,
+            "valid_pairs": 0
+          },
+          "quiet": {
+            "absolute_error_p95": 0.003403371338785287,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.07300176492382071,
+            "median_relative_bias": -0.0020386563482207576,
+            "observed_median": 0.0163552301612591,
+            "predicted_median": 0.016130113891837217,
+            "r2": -0.5726587782434494,
+            "requested_rows": 288,
+            "valid_pairs": 288
+          }
+        },
+        "P5": {
+          "event": {
+            "absolute_error_p95": null,
+            "coverage": 0.0,
+            "median_absolute_relative_error": null,
+            "median_relative_bias": null,
+            "observed_median": null,
+            "predicted_median": null,
+            "r2": null,
+            "requested_rows": 0,
+            "valid_pairs": 0
+          },
+          "quiet": {
+            "absolute_error_p95": 0.0009712467751805837,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.024600828407869924,
+            "median_relative_bias": 0.012378318303501223,
+            "observed_median": 0.014381434572588198,
+            "predicted_median": 0.014547619988237271,
+            "r2": -0.21581929575188696,
+            "requested_rows": 288,
+            "valid_pairs": 288
+          }
+        },
+        "P6": {
+          "event": {
+            "absolute_error_p95": null,
+            "coverage": 0.0,
+            "median_absolute_relative_error": null,
+            "median_relative_bias": null,
+            "observed_median": null,
+            "predicted_median": null,
+            "r2": null,
+            "requested_rows": 0,
+            "valid_pairs": 0
+          },
+          "quiet": {
+            "absolute_error_p95": 0.00012774121626345268,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.010044421229876255,
+            "median_relative_bias": 0.0010821327376667744,
+            "observed_median": 0.004316496203288207,
+            "predicted_median": 0.004318794220237237,
+            "r2": -0.028800646012664632,
+            "requested_rows": 288,
+            "valid_pairs": 288
+          }
+        },
+        "P7": {
+          "event": {
+            "absolute_error_p95": null,
+            "coverage": 0.0,
+            "median_absolute_relative_error": null,
+            "median_relative_bias": null,
+            "observed_median": null,
+            "predicted_median": null,
+            "r2": null,
+            "requested_rows": 0,
+            "valid_pairs": 0
+          },
+          "quiet": {
+            "absolute_error_p95": 7.137867150169041e-05,
+            "coverage": 1.0,
+            "median_absolute_relative_error": 0.011080596022377653,
+            "median_relative_bias": 0.0014310093025128312,
+            "observed_median": 0.0023244942415419976,
+            "predicted_median": 0.002327367173367607,
+            "r2": 0.0020967003242299276,
+            "requested_rows": 288,
+            "valid_pairs": 288
+          }
+        }
+      }
+    }
+  ],
+  "limitations": [
+    "Legacy-equivalent estimates, not native EPEAD measurements",
+    "Bridges inherit reference-model errors and are validated against modeled targets",
+    "Only passed source keys, compatible numerical energy grids and tested spectra may be used",
+    "Missing or failed source models are not replaced by mean equalization or another satellite model",
+    "P3 GOES-16 L1b background offset uses paired measured 2020 training data and separate declared tests; broad event references remain modeled"
+  ],
+  "schema": "sep-proton-calibration-bank-v2"
+}

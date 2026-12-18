@@ -6,7 +6,7 @@ The supported feature order is `Xs, Xl, P3, P4, P5, P6, P7`. Flare metadata and 
 
 The compressed historical flare catalog is `calibration/historical_flare_catalog.csv.gz`. It preserves the 17,794 historical rows and retained cell text from the source catalog after removing the seven solar-wind/IMF fields. Xs, Xl and P4–P6 retain the published feature-file checksums. Their original unfilled availability masks and anchor hashes are packaged in `calibration/historical_raw_masks.json.gz` with its manifest.
 
-P3/P7 historical windows are acquired from NOAA monthly EPS/EPEAD products. Old EPS fluxes are finite/nonnegative and sentinel-screened; per-sample flags are not published in those files. EPEAD values require zero quality flags and positive sample counts. One declared spacecraft is selected per month; another is tried only after an explicit missing-file response. Individual gaps are not patched from another spacecraft. The source records identify the spacecraft, product, URL and raw-file SHA-256. New historical samples carry native O/G masks; they do not inherit invented frozen-availability masks.
+P3/P7 and missing historical windows are acquired from NOAA monthly EPS/EPEAD products. Old EPS fluxes are finite/nonnegative and sentinel-screened; per-sample flags are not published. EPEAD requires zero quality flags and positive sample counts. The recovery stage may select a lower-priority spacecraft after an explicit missing-file response or when the entire requested channel is unavailable in the higher-priority monthly product. It records the reason, every attempted source and valid-bin count, and the chosen channel/month spacecraft. Individual partial gaps do not trigger spacecraft switching. Connection and parsing failures stop acquisition. Existing valid anchors remain unchanged. New historical samples carry native O/G masks without invented availability masks.
 
 Historical channel responses differ between spacecraft. Product reference energies and older nominal bands describe their products, not a claim of uniform rectangular energy response across the entire record.
 
@@ -40,11 +40,23 @@ To reproduce calibration data retrieval and fitting:
 
 This is optional for ordinary dataset builds, which use the bundled passed bank. Reproduction downloads only the listed calibration days. Failed and unavailable source bridges are reported; the usable bank does not include them.
 
+The bank's original acceptance checks are distinct from broad independent validation. A six-day baseline check found a P3 quiet-background bias; its complete results and bank are preserved. The active GOES-16 Level 1b P3 model adds 0.0135208117 flux units to its background intercept, fitted to 575 simultaneous January 1–2, 2020 residual pairs. Spectral weights and all other source/channel models are unchanged. The offset was frozen before February 15–16 and March 3–4 testing. Three days have complete quiet observations (864 pairs); March 4 lacks one integral bin and remains unclassified. P3 quiet bias improves from −26.24% to −4.91%, and MARE from 35.33% to 28.75%. All five quiet-channel checks and all original bridge quiet/event gates pass their unchanged limits. `calibration/calibration_adoption.json` binds the active bank, baseline and evidence.
+
+All five quiet R² values remain negative and are retained with the failed baseline and original bridge metrics. All-channel bias/error/coverage form the main manuscript table. Independent measured-reference event evidence remains limited; passing the quiet check does not certify quiet fluctuation fidelity or physical response equivalence. `science-build` copies bank-specific evidence and records `quiet_reference_checks_passed_event_scope_limited` separately from structural integrity.
+
+```bash
+.venv/bin/python -u -m sep_dataset.cli calibration-check
+```
+
 ## Sample selection and gaps
 
 The final dataset retains the same flare samples across all seven features, after physical-flare identity checks and global SEP/NSEP predictor-window separation. A NSEP window is excluded if it shares any of its 288 five-minute slots with any source SEP predictor window, including a source SEP later excluded for poor data quality. SEP windows may overlap each other.
 
-The extension competing-flare rule is not retroactively applied to inherited 1998–2013 labels. Historical associations remain catalog associations; the pipeline does not establish that every historical enhancement has exactly one associated flare.
+`science-build` recomputes labels for the entire requested period, including 1998–2013, from observed corrected integral >10 MeV flux. Its three-hour background and six-hour search use complete five-minute intervals. A candidate exceeds both 5 pfu and the background maximum for three consecutive bins. An enhancement has an observed start following three bins below 5 pfu and ends at three bins below 5 pfu, with complete intervening observations. One qualifying preceding-six-hour flare is selected by reported X-ray peak, then earlier onset. Other competing candidates are excluded, never assigned NSEP. Censored or missing label observations remain unresolved; original labels are comparison records only. This does not imply that NSEP particle backgrounds are physically quiet.
+
+The inherited inventory contains no 2008–2009 candidates. Official NOAA annual flare reports supply 9 and 28 C/M/X candidates, respectively, before label and feature screening. All 822 inherited 2005–2007 P6 windows were unavailable. Native GOES-11 measurements have been verified for three example 24-hour windows (one per year) and the recovery policy seeks such observations for the full candidate set. `calibration/historical_recovery_proof.json` records the examples. Full-year recovery and retained counts are established only by running the workflow; `source_recovery_by_year.csv`, uniform-label audits and exclusions account for remaining gaps.
+
+Historical corrected integral >60 and >100 MeV fields may remain unavailable even where differential predictor channels are observed. `p5_flux_ic` is >50 MeV and cannot replace >60 MeV. Missing integral peaks remain missing and do not qualify for energy-selected subsets.
 
 Windows require at least 216 valid anchors and a maximum missing run of 24 bins. Supported partial gaps are filled by row-wise interpolation and nearest-edge extension. Entirely unavailable, excessively incomplete, unsupported-calibration and mixed-transition windows are excluded globally. Native observations remain unchanged. The source quality codes `O`, `U`, `D`, `I` and `E` are preserved.
 
@@ -54,4 +66,4 @@ No guarantee of perfect cross-instrument equivalence is implied by gap-free outp
 
 ## Commands
 
-See the [README](../README.md) for collection, validation and figure commands. Dataset outputs are written to `data/processed/goes_1998_2025/` and figures to `reports/figures_goes_1998_2025/`. To regenerate figures from a completed release, run `plot` directly. With matching model settings, saved prediction checkpoints are reused.
+See the [README](../README.md). `bash scripts/run_scientific_project.sh` reuses `data/goes_1998_2025/native` and its caches, then writes `data/processed/goes_uniform_1998_2025/` and `reports/figures_goes_uniform_1998_2025/`. Earlier selected releases are immutable inputs for comparison, not substitutes for the complete native source. For figures only, run `plot` with those explicit `--dataset-dir` and `--outdir` paths. New labels or sample membership require new model checkpoints; the previous predictions are not reusable for a different dataset.

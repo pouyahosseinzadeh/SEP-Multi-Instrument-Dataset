@@ -93,7 +93,8 @@ def _report_payload(adapter, name):
 
 def repair_dataset(dataset_dir="data/goes_1998_2025/native", *,
                    outdir="data/processed/goes_1998_2025", calibration_bank=None,
-                   historical_masks=None, source_adapter=None):
+                   historical_masks=None, source_adapter=None,
+                   metadata_override=None, sample_ids_override=None):
     """Write seven aligned GOES files after source and sample-quality gates."""
     root, output = Path(dataset_dir), Path(outdir)
     if root.resolve() == output.resolve():
@@ -135,6 +136,19 @@ def repair_dataset(dataset_dir="data/goes_1998_2025/native", *,
         raise ValueError("Source metadata row count disagrees with manifest")
     first_quality = cb._load_quality(root / "quality" / (FEATURES[0] + "_quality.csv"), rows)
     ids = first_quality.sample_id.astype(str).reset_index(drop=True)
+    if metadata_override is not None:
+        # A full-period observed-label build changes candidate membership as
+        # well as labels. Its adapter must map immutable old observations onto
+        # the new metadata, after restoring original raw masks with old labels.
+        if source_adapter is None or sample_ids_override is None:
+            raise ValueError("New sample metadata requires an explicit audited source adapter and identifiers")
+        if list(metadata_override.columns) != columns or not len(metadata_override):
+            raise ValueError("Uniform metadata must preserve the acquisition metadata schema")
+        metadata = metadata_override.reset_index(drop=True).copy()
+        rows = len(metadata)
+        ids = pd.Series(sample_ids_override, dtype=str).reset_index(drop=True)
+        if len(ids) != rows or ids.isna().any() or ids.duplicated().any():
+            raise ValueError("Uniform sample identifiers must be unique and aligned")
     identity = audit_flare_identities(metadata)
     canonical = identity["canonical_ids"].reset_index(drop=True)
     overlap_exclude, overlap_audit = audit_temporal_overlap(metadata)
@@ -170,6 +184,8 @@ def repair_dataset(dataset_dir="data/goes_1998_2025/native", *,
               "identity_policy": IDENTITY_VERSION, "temporal_overlap_policy": OVERLAP_POLICY,
               "cohort_policy": "GOES predictors only; apply source availability, gap limits, physical-flare identity and NSEP/SEP temporal separation globally",
               "fill_policy": "Linear within-row interpolation; nearest valid edges; no cross-row or label-based filling"}
+    if metadata_override is not None:
+        config["uniform_labeling"] = source_adapter.config["uniform_labeling"]
     if fresh:
         config["gap_limits"] = FRESH_GAP_LIMITS
     output.mkdir(parents=True, exist_ok=True)
@@ -341,6 +357,7 @@ def repair_dataset(dataset_dir="data/goes_1998_2025/native", *,
                     "metadata_columns": export_columns, "feature_files": results, "quality_summary": summaries,
                     "audit_files_sha256": {name: file_sha256(output / name) for name in sorted(set(audit_names))},
                     "class_counts_before": cleaning_report["class_counts_before"], "class_counts_after": cleaning_report["class_counts_after"],
+                    "scientific_readiness": report.get("research_status", "not_assessed_by_structural_validation"),
                     "cleaning_policy": config["fill_policy"], "identity_summary": identity["summary"],
                     "temporal_overlap": overlap_counts,
                     "source_audits": "Native/source audit files remain in the immutable enhanced archive; calibration and raw-mask provenance are included in this derivative."}
@@ -384,6 +401,9 @@ def validate_repaired_audits(root, manifest, mapping, exclusions, metadata):
     assert_flare_label_integrity(metadata)
     if "temporal_overlap_policy" in manifest["config"]:
         _validate_overlap_audit(root, manifest, mapping, exclusions, metadata, audit)
+    if "uniform_labeling" in manifest["config"]:
+        from .science_builder import validate_uniform_audits
+        validate_uniform_audits(root, manifest, mapping, exclusions, metadata)
     report = json.loads((root / "proton_calibration_report.json").read_text())
     if report.get("status") != "passed":
         raise ValueError("Repaired proton calibration policy did not pass")
@@ -474,4 +494,11 @@ def validate_repaired_dataset(dataset_dir):
     manifest = json.loads((root / "dataset_manifest.json").read_text())
     if manifest.get("workflow") != WORKFLOW:
         raise ValueError("Not a repaired GOES release")
-    return cb.validate_cleaned_dataset(root)
+    result = cb.validate_cleaned_dataset(root)
+    if "uniform_labeling" in manifest.get("config", {}):
+        report = json.loads((root / "proton_calibration_report.json").read_text())
+        if manifest.get("scientific_readiness") != report.get("research_status"):
+            raise ValueError("Scientific-readiness status disagrees with calibration evidence")
+        result["scientific_readiness"] = manifest["scientific_readiness"]
+        result["independent_calibration_status"] = report.get("independent_validation_status", "unavailable")
+    return result

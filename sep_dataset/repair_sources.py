@@ -27,7 +27,8 @@ def source_key(row):
 
 
 class RepairAdapter:
-    def __init__(self, root, original_manifest, calibration_bank=None, historical_masks=None, cache_dir=None):
+    def __init__(self, root, original_manifest, calibration_bank=None, historical_masks=None, cache_dir=None,
+                 *, allow_calibration_change=False):
         self.root, self.manifest = Path(root), original_manifest
         self.fresh = self.manifest.get("workflow") in (NATIVE_WORKFLOW, "enhanced_ten_feature_native_acquisition")
         self.bank_path = Path(calibration_bank or DEFAULT_BANK)
@@ -35,7 +36,8 @@ class RepairAdapter:
         self.bank = load_calibration_bank(self.bank_path)
         self.masks = load_mask_bundle(self.mask_path)
         self.bank_sha = file_sha256(self.bank_path)
-        if self.fresh and self.manifest.get("config", {}).get("calibration_bank_sha256") != self.bank_sha:
+        acquisition_bank_sha = self.manifest.get("config", {}).get("calibration_bank_sha256")
+        if self.fresh and acquisition_bank_sha != self.bank_sha and not allow_calibration_change:
             raise ValueError("Use the same validated calibration bank for collection and repair.")
         self.cache_dir = Path(cache_dir or self.root.parent / ".proton_response_cache")
         self.native_paths, self.native_months = {}, {}
@@ -61,6 +63,9 @@ class RepairAdapter:
         self.historical_reports, self.feature_reports = {}, {}
         self.memory = OrderedDict()
         self.config = {"adapter_version": VERSION, "calibration_bank_sha256": self.bank_sha,
+                       "acquisition_calibration_bank_sha256": acquisition_bank_sha,
+                       "calibration_change_allowed": bool(allow_calibration_change),
+                       "calibration_change_policy": "Recompute every modern proton anchor from checksummed native spectral audits; never rescale earlier estimates",
                        "historical_raw_masks_sha256": self.masks["bundle_sha256"],
                        "native_audit_files": self.native_hashes,
                        "calibration_quantity": "legacy instrument-equivalent estimates; not native EPEAD observations",

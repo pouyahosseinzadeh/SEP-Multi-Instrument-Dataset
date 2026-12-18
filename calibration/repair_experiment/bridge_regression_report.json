@@ -1,0 +1,24 @@
+{
+  "all_original_gates_passed": true,
+  "event_target": "parent model estimates",
+  "failure_reasons": [],
+  "frozen_offset_sha256": "bdb174aff77d9b7ed901048051b28ece9cc2913566b1868865f55cd930132c61",
+  "offset_refitted": false,
+  "original_unavailable_days": [
+    {
+      "day": "2021-11-01",
+      "original_record": [
+        {
+          "day": "2021-11-01",
+          "reason": "Calibrate one source group at a time: source_detector",
+          "split": "validation"
+        }
+      ],
+      "reason": "Unavailable in original artifact; no matched original source record",
+      "regime": "quiet"
+    }
+  ],
+  "plan_sha256": "f28f39623e7a10c6a1dac96ca7d2b922808f70b8158bf1322e6a24890764878b",
+  "production_bank_modified": false,
+  "quiet_target": "parent model estimates"
+}

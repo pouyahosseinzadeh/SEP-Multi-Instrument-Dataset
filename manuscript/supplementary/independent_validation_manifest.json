@@ -1,0 +1,316 @@
+{
+  "absolute_error_units": "protons/(cm^2 s sr MeV)",
+  "all_available_measurements_reported": true,
+  "bank_sha256": "bd3663ef2aef4c4961702cb9053e12ad983e5cd19954674341749b5a9c0a49f0",
+  "coefficient_fitting": false,
+  "evaluated_days": 4,
+  "evidence_checks": [
+    {
+      "adequate_independent_coverage": true,
+      "calendar_blocks": 2,
+      "energy_coordinate_basis": "geometric_mean_of_native_L1b_nominal_label_bounds",
+      "feature": "P3",
+      "regime": "quiet",
+      "source_detector": "SGPS-X physical west",
+      "source_product": "NOAA_SGPS_L1B_VALID_1S_TO_5MIN",
+      "source_satellite": "GOES-16",
+      "within_declared_error_limits": true
+    },
+    {
+      "adequate_independent_coverage": false,
+      "calendar_blocks": 0,
+      "energy_coordinate_basis": "geometric_mean_of_native_L1b_nominal_label_bounds",
+      "feature": "P3",
+      "regime": "event",
+      "source_detector": "SGPS-X physical west",
+      "source_product": "NOAA_SGPS_L1B_VALID_1S_TO_5MIN",
+      "source_satellite": "GOES-16",
+      "within_declared_error_limits": false
+    },
+    {
+      "adequate_independent_coverage": true,
+      "calendar_blocks": 2,
+      "energy_coordinate_basis": "geometric_mean_of_native_L1b_nominal_label_bounds",
+      "feature": "P4",
+      "regime": "quiet",
+      "source_detector": "SGPS-X physical west",
+      "source_product": "NOAA_SGPS_L1B_VALID_1S_TO_5MIN",
+      "source_satellite": "GOES-16",
+      "within_declared_error_limits": true
+    },
+    {
+      "adequate_independent_coverage": false,
+      "calendar_blocks": 0,
+      "energy_coordinate_basis": "geometric_mean_of_native_L1b_nominal_label_bounds",
+      "feature": "P4",
+      "regime": "event",
+      "source_detector": "SGPS-X physical west",
+      "source_product": "NOAA_SGPS_L1B_VALID_1S_TO_5MIN",
+      "source_satellite": "GOES-16",
+      "within_declared_error_limits": false
+    },
+    {
+      "adequate_independent_coverage": true,
+      "calendar_blocks": 2,
+      "energy_coordinate_basis": "geometric_mean_of_native_L1b_nominal_label_bounds",
+      "feature": "P5",
+      "regime": "quiet",
+      "source_detector": "SGPS-X physical west",
+      "source_product": "NOAA_SGPS_L1B_VALID_1S_TO_5MIN",
+      "source_satellite": "GOES-16",
+      "within_declared_error_limits": true
+    },
+    {
+      "adequate_independent_coverage": false,
+      "calendar_blocks": 0,
+      "energy_coordinate_basis": "geometric_mean_of_native_L1b_nominal_label_bounds",
+      "feature": "P5",
+      "regime": "event",
+      "source_detector": "SGPS-X physical west",
+      "source_product": "NOAA_SGPS_L1B_VALID_1S_TO_5MIN",
+      "source_satellite": "GOES-16",
+      "within_declared_error_limits": false
+    },
+    {
+      "adequate_independent_coverage": true,
+      "calendar_blocks": 2,
+      "energy_coordinate_basis": "geometric_mean_of_native_L1b_nominal_label_bounds",
+      "feature": "P6",
+      "regime": "quiet",
+      "source_detector": "SGPS-X physical west",
+      "source_product": "NOAA_SGPS_L1B_VALID_1S_TO_5MIN",
+      "source_satellite": "GOES-16",
+      "within_declared_error_limits": true
+    },
+    {
+      "adequate_independent_coverage": false,
+      "calendar_blocks": 0,
+      "energy_coordinate_basis": "geometric_mean_of_native_L1b_nominal_label_bounds",
+      "feature": "P6",
+      "regime": "event",
+      "source_detector": "SGPS-X physical west",
+      "source_product": "NOAA_SGPS_L1B_VALID_1S_TO_5MIN",
+      "source_satellite": "GOES-16",
+      "within_declared_error_limits": false
+    },
+    {
+      "adequate_independent_coverage": true,
+      "calendar_blocks": 2,
+      "energy_coordinate_basis": "geometric_mean_of_native_L1b_nominal_label_bounds",
+      "feature": "P7",
+      "regime": "quiet",
+      "source_detector": "SGPS-X physical west",
+      "source_product": "NOAA_SGPS_L1B_VALID_1S_TO_5MIN",
+      "source_satellite": "GOES-16",
+      "within_declared_error_limits": true
+    },
+    {
+      "adequate_independent_coverage": false,
+      "calendar_blocks": 0,
+      "energy_coordinate_basis": "geometric_mean_of_native_L1b_nominal_label_bounds",
+      "feature": "P7",
+      "regime": "event",
+      "source_detector": "SGPS-X physical west",
+      "source_product": "NOAA_SGPS_L1B_VALID_1S_TO_5MIN",
+      "source_satellite": "GOES-16",
+      "within_declared_error_limits": false
+    }
+  ],
+  "files": {
+    "daily": "independent_daily_metrics.csv",
+    "overall_with_unsupported_bins": "independent_overall_metrics.csv",
+    "paper_bias_error": "independent_bias_error.csv",
+    "pooled": "independent_pooled_metrics.csv"
+  },
+  "implementation_sha256": {
+    "calibration_validation.py": "8980ca20b136a1a229860d8b8ece5f514a94baa05463feac431c89132fd78da8",
+    "compatible_sources.py": "8d810d51f70f7d0a7786aea5766eef9e9f4a03cc9bf70923ffff913b18d6a783",
+    "proton_calibration.py": "623597a4ab40d56169072ba4e285daad1f455681b1f2c517e0b8fe7da054e38f",
+    "sgps_sources.py": "ca980a13bfa69e1664188ed9fac48173dcbb1fe393753ead2cbdac3493968603"
+  },
+  "limitations": [
+    "Public daily L1b/GOES-15 overlap is limited to early 2020, a quiet interval; it cannot independently establish event response across solar cycles.",
+    "Native GOES-15 uncorrected channels include counting fluctuations and background; low relative bias does not imply accurate quiet-time fluctuations.",
+    "R\u00b2 below zero means error exceeds the same test interval's constant measured-mean baseline; all such values remain in full metrics.",
+    "A bridge is tested end to end against actual GOES-15 values here; this does not certify identical EPS, EPEAD, and SGPS detector responses."
+  ],
+  "negative_r2_retained": true,
+  "periods": [
+    {
+      "entry": {
+        "day": "2020-02-15",
+        "level": "L1b",
+        "satellite": 16
+      },
+      "integral_valid_rows": 288,
+      "maximum_gt10_pfu": 0.66705,
+      "regime": "quiet",
+      "source_records": [
+        {
+          "bytes": 8008,
+          "path": "/private/tmp/sep-independent-calibration-evidence/raw/85d71f1b8ab83f3d-index.html",
+          "role": "native_directory_index",
+          "sha256": "d6948610b7f894f4f08a94766ac23cd22f0984cacd3125a1fb6de61f0d377bbe",
+          "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2020/02/"
+        },
+        {
+          "bytes": 3882066,
+          "path": "/private/tmp/sep-independent-calibration-evidence/raw/646ae1ca47dfef2d-ops_seis-l1b-sgps_g16_d20200215_v0-0-0.nc",
+          "role": "native_sgps",
+          "sha256": "a2f514e7e4595e5027a21a01e21936d1670a9e4655c3ae9190997b2f3a344f96",
+          "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2020/02/ops_seis-l1b-sgps_g16_d20200215_v0-0-0.nc"
+        },
+        {
+          "bytes": 3515853,
+          "path": "/private/tmp/sep-independent-calibration-evidence/raw/62f9fbef1f5961e0-g15_epead_p17ew_5m_20200201_20200229.csv",
+          "role": "legacy",
+          "sha256": "ddf1914bed39106f123e313d02a060767f93700b34a798c4d65cce3d656d01cd",
+          "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2020/02/goes15/csv/g15_epead_p17ew_5m_20200201_20200229.csv"
+        },
+        {
+          "bytes": 3064567,
+          "path": "/private/tmp/sep-independent-calibration-evidence/raw/41124bba7d010929-g15_epead_cpflux_5m_20200201_20200229.csv",
+          "role": "integral",
+          "sha256": "963c6276822e80537d8749b2b2fc0f5198e1bb5997e08194f4537cc20f857baf",
+          "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2020/02/goes15/csv/g15_epead_cpflux_5m_20200201_20200229.csv"
+        }
+      ],
+      "status": "evaluated"
+    },
+    {
+      "entry": {
+        "day": "2020-02-16",
+        "level": "L1b",
+        "satellite": 16
+      },
+      "integral_valid_rows": 288,
+      "maximum_gt10_pfu": 0.61718,
+      "regime": "quiet",
+      "source_records": [
+        {
+          "bytes": 8008,
+          "path": "/private/tmp/sep-independent-calibration-evidence/raw/85d71f1b8ab83f3d-index.html",
+          "role": "native_directory_index",
+          "sha256": "d6948610b7f894f4f08a94766ac23cd22f0984cacd3125a1fb6de61f0d377bbe",
+          "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2020/02/"
+        },
+        {
+          "bytes": 3708117,
+          "path": "/private/tmp/sep-independent-calibration-evidence/raw/06bbad280b8b878a-ops_seis-l1b-sgps_g16_d20200216_v0-0-0.nc",
+          "role": "native_sgps",
+          "sha256": "a495e30d82dc4c48fc80c9951d2a773a7b39a4d95a69a4cb0983ff5118b06848",
+          "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2020/02/ops_seis-l1b-sgps_g16_d20200216_v0-0-0.nc"
+        },
+        {
+          "bytes": 3515853,
+          "path": "/private/tmp/sep-independent-calibration-evidence/raw/62f9fbef1f5961e0-g15_epead_p17ew_5m_20200201_20200229.csv",
+          "role": "legacy",
+          "sha256": "ddf1914bed39106f123e313d02a060767f93700b34a798c4d65cce3d656d01cd",
+          "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2020/02/goes15/csv/g15_epead_p17ew_5m_20200201_20200229.csv"
+        },
+        {
+          "bytes": 3064567,
+          "path": "/private/tmp/sep-independent-calibration-evidence/raw/41124bba7d010929-g15_epead_cpflux_5m_20200201_20200229.csv",
+          "role": "integral",
+          "sha256": "963c6276822e80537d8749b2b2fc0f5198e1bb5997e08194f4537cc20f857baf",
+          "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2020/02/goes15/csv/g15_epead_cpflux_5m_20200201_20200229.csv"
+        }
+      ],
+      "status": "evaluated"
+    },
+    {
+      "entry": {
+        "day": "2020-03-03",
+        "level": "L1b",
+        "satellite": 16
+      },
+      "integral_valid_rows": 288,
+      "maximum_gt10_pfu": 0.5435,
+      "regime": "quiet",
+      "source_records": [
+        {
+          "bytes": 8376,
+          "path": "/private/tmp/sep-independent-calibration-evidence/raw/ba242c0c5356596a-index.html",
+          "role": "native_directory_index",
+          "sha256": "c79b4d3e3f7a78d8eb41e686e64228b53e3ce54aeae6e0b1ad3ba99d5a8ed37f",
+          "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2020/03/"
+        },
+        {
+          "bytes": 3417334,
+          "path": "/private/tmp/sep-independent-calibration-evidence/raw/421c07a0ef9786da-ops_seis-l1b-sgps_g16_d20200303_v0-0-0.nc",
+          "role": "native_sgps",
+          "sha256": "845fcbdf553c5b7cfb76e11d0d990f9bb565f506101b274a8928e3e3e09d6de2",
+          "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2020/03/ops_seis-l1b-sgps_g16_d20200303_v0-0-0.nc"
+        },
+        {
+          "bytes": 512901,
+          "path": "/private/tmp/sep-independent-calibration-evidence/raw/4ca1ac261249b1b2-g15_epead_p17ew_5m_20200301_20200331.csv",
+          "role": "legacy",
+          "sha256": "300942c1dba24e3217d128137a0cde7f54f33664d35681c90304c1f19e37640c",
+          "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2020/03/goes15/csv/g15_epead_p17ew_5m_20200301_20200331.csv"
+        },
+        {
+          "bytes": 448763,
+          "path": "/private/tmp/sep-independent-calibration-evidence/raw/6718c239b4df15c5-g15_epead_cpflux_5m_20200301_20200331.csv",
+          "role": "integral",
+          "sha256": "75ceec640269356222f7dfd4e4d1880e638bfbc7a6a0db79fc206df0e9773d11",
+          "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2020/03/goes15/csv/g15_epead_cpflux_5m_20200301_20200331.csv"
+        }
+      ],
+      "status": "evaluated"
+    },
+    {
+      "entry": {
+        "day": "2020-03-04",
+        "level": "L1b",
+        "satellite": 16
+      },
+      "integral_valid_rows": 287,
+      "maximum_gt10_pfu": 0.46669,
+      "regime": "unclassified",
+      "source_records": [
+        {
+          "bytes": 8376,
+          "path": "/private/tmp/sep-independent-calibration-evidence/raw/ba242c0c5356596a-index.html",
+          "role": "native_directory_index",
+          "sha256": "c79b4d3e3f7a78d8eb41e686e64228b53e3ce54aeae6e0b1ad3ba99d5a8ed37f",
+          "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2020/03/"
+        },
+        {
+          "bytes": 3438452,
+          "path": "/private/tmp/sep-independent-calibration-evidence/raw/c85a28019a6d7fc6-ops_seis-l1b-sgps_g16_d20200304_v0-0-0.nc",
+          "role": "native_sgps",
+          "sha256": "57abc5613f8283a8be4b4c7b57d46681e4109b904991474eb35b579e1e8fcbed",
+          "url": "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l1b/seis-l1b-sgps/2020/03/ops_seis-l1b-sgps_g16_d20200304_v0-0-0.nc"
+        },
+        {
+          "bytes": 512901,
+          "path": "/private/tmp/sep-independent-calibration-evidence/raw/4ca1ac261249b1b2-g15_epead_p17ew_5m_20200301_20200331.csv",
+          "role": "legacy",
+          "sha256": "300942c1dba24e3217d128137a0cde7f54f33664d35681c90304c1f19e37640c",
+          "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2020/03/goes15/csv/g15_epead_p17ew_5m_20200301_20200331.csv"
+        },
+        {
+          "bytes": 448763,
+          "path": "/private/tmp/sep-independent-calibration-evidence/raw/6718c239b4df15c5-g15_epead_cpflux_5m_20200301_20200331.csv",
+          "role": "integral",
+          "sha256": "75ceec640269356222f7dfd4e4d1880e638bfbc7a6a0db79fc206df0e9773d11",
+          "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2020/03/goes15/csv/g15_epead_cpflux_5m_20200301_20200331.csv"
+        }
+      ],
+      "status": "evaluated"
+    }
+  ],
+  "planned_days": 4,
+  "quiet_reference_checks_passed": true,
+  "quiet_reference_scope": "Only the supported source identities represented by the reported complete quiet days; no independent event or other-spacecraft certification",
+  "registered_holdout_reproduction": [
+    "2020-02-15",
+    "2020-02-16",
+    "2020-03-03",
+    "2020-03-04"
+  ],
+  "schema": "sep-independent-measured-calibration-validation-v1",
+  "status": "independent_evidence_incomplete_or_failed_limits",
+  "unavailable_days": 0
+}

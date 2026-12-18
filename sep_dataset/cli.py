@@ -43,6 +43,21 @@ def build_parser():
     build.add_argument("--outdir", default=FRESH_DATASET_DIR)
     collect = sub.add_parser("collect", help="Collect the seven raw predictor files and native SGPS evidence, with resume checkpoints.")
     _collection_arguments(collect)
+    science = sub.add_parser("science-build", help="Reuse the native acquisition, label every year from observations and recover missing historical windows.")
+    science.add_argument("--dataset-dir", default=NATIVE_DIR)
+    science.add_argument("--outdir", default="data/processed/goes_uniform_1998_2025")
+    science.add_argument("--work-dir", default="data/goes_uniform_1998_2025")
+    science.add_argument("--cache-dir", default=FRESH_WORK_DIR + "/cache/compatible")
+    science.add_argument("--end-date", default="2025-12-31")
+    science.add_argument("--calibration-bank")
+    science.add_argument("--historical-masks")
+    calibration = sub.add_parser("calibration-check", help="Test fixed calibration coefficients against independent measured GOES-15 observations.")
+    calibration.add_argument("--calibration-bank", default="calibration/proton_calibration_bank.json")
+    calibration.add_argument("--cache-dir", default=FRESH_WORK_DIR + "/cache/independent_calibration")
+    calibration.add_argument("--outdir", default="reports/calibration_independent")
+    calibration.add_argument("--plan", default="calibration/independent_validation/independent_validation_plan.json")
+    calibration.add_argument("--offline", action="store_true")
+    calibration.add_argument("--require-complete", action="store_true")
     repair = sub.add_parser("repair", help="Offline calibration, quality selection, interpolation and SEP/NSEP window separation.")
     repair.add_argument("--dataset-dir", default=NATIVE_DIR)
     repair.add_argument("--outdir", default=FRESH_DATASET_DIR)
@@ -156,6 +171,20 @@ def main(argv=None):
             _repair(native, args.outdir, args.calibration_bank, args.historical_masks)
     elif args.command == "repair":
         _repair(args.dataset_dir, args.outdir, args.calibration_bank, args.historical_masks)
+    elif args.command == "science-build":
+        from .science_builder import build_scientific_dataset
+        manifest = build_scientific_dataset(args.dataset_dir, outdir=args.outdir, work_dir=args.work_dir,
+            cache_dir=args.cache_dir, end_date=args.end_date, calibration_bank=args.calibration_bank,
+            historical_masks=args.historical_masks)
+        print(json.dumps({"outdir": args.outdir, "rows_per_feature": manifest["total_rows_per_feature"],
+            "labels": "same observed-flux rule in every year", "excluded_rows": manifest["excluded_rows"],
+            "scientific_readiness": manifest.get("scientific_readiness", "not_assessed"),
+            "calibration_note": "See independent calibration evidence; finite values alone do not establish scientific equivalence."}, indent=2))
+    elif args.command == "calibration-check":
+        from .calibration_validation import run_independent_validation
+        report = run_independent_validation(args.calibration_bank, args.cache_dir, args.outdir,
+            plan=args.plan, offline=args.offline, require_complete=args.require_complete)
+        print(json.dumps({"status": report["status"], "outdir": args.outdir}, indent=2))
     elif args.command == "validate":
         root = Path(args.dataset_dir)
         print(json.dumps(_validate_release(root, _completed_manifest(root, "validation")), indent=2))

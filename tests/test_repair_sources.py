@@ -95,3 +95,21 @@ def test_calibrated_cache_is_reused_only_with_exact_source_and_bank(tmp_path, mo
     monkeypatch.setattr(rs, "apply_calibration_bank", lambda *a, **k: pytest.fail("Valid cached mapping should not be recomputed"))
     actual = adapter._month("2025-01")
     pd.testing.assert_frame_equal(expected, actual, check_dtype=False, check_names=False)
+
+
+def test_explicit_scientific_recalibration_reuses_raw_audits_not_old_estimates(tmp_path, monkeypatch):
+    root, original, previous, _ = setup_adapter(tmp_path, monkeypatch)
+    original["workflow"] = rs.NATIVE_WORKFLOW
+    original["config"]["calibration_bank_sha256"] = "old-bank-digest"
+    with pytest.raises(ValueError, match="same validated calibration bank"):
+        rs.RepairAdapter(root, original, previous.bank_path, previous.mask_path)
+    adapter = rs.RepairAdapter(root, original, previous.bank_path, previous.mask_path,
+                              allow_calibration_change=True, cache_dir=tmp_path / "new-cache")
+    assert adapter.config["acquisition_calibration_bank_sha256"] == "old-bank-digest"
+    assert adapter.config["calibration_bank_sha256"] == file_sha256(previous.bank_path)
+    entry = next(e for e in original["feature_files"] if e["feature"] == "P3")
+    frame, quality = adapter.read_feature(entry, original["metadata_columns"], 4)
+    assert quality.point_status.iloc[2] == "D" * 288
+    assert not np.array_equal(frame.loc[2, [f"P3_{i}" for i in range(288, 0, -1)]],
+                              read_feature(root, "P3").loc[2, [f"P3_{i}" for i in range(288, 0, -1)]])
+    adapter.verify_sources()

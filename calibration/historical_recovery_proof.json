@@ -1,0 +1,234 @@
+{
+  "scope": "Three measured 24-hour windows; not a full-year retained-sample count",
+  "feature": "P6",
+  "results": [
+    {
+      "year": 2005,
+      "sample_onset": "2005-01-02 12:00:00",
+      "finite_points": 288,
+      "min": 0.00217,
+      "max": 0.00557,
+      "point_source_segments": [
+        {
+          "source_month": "2005-01",
+          "source_product": "NOAA_EPS_UNCORRECTED_DIFFERENTIAL",
+          "source_satellite": "GOES-11",
+          "start_bin": 0,
+          "stop_bin_exclusive": 288
+        }
+      ],
+      "source_records": [
+        {
+          "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2005/01/goes10/csv/g10_eps_5m_20050101_20050131.csv",
+          "sha256": "68fa9d231b46cd06a7616b70db9890f434d5374e06ff5e03ade3529cf51c25a4",
+          "product": "eps",
+          "satellite": "GOES-10",
+          "features": [
+            "P3",
+            "P4",
+            "P5",
+            "P6",
+            "P7"
+          ],
+          "selection_policy": "one_satellite_per_month_explicit_404_fallback_v1",
+          "absent_higher_priority_files": [],
+          "uncorrected_differential": true,
+          "units": "protons/(cm^2 s sr MeV)",
+          "quality_control": "finite_nonnegative_documented_fill_no_flags"
+        },
+        {
+          "source": "historical_channel_month_recovery",
+          "month": "2005-01",
+          "feature": "P6",
+          "selection_policy": "whole_month_channel_absence_fallback_v1",
+          "reason": "channel_wholly_unavailable_in_higher_priority_archive",
+          "attempted_sources": [
+            {
+              "satellite": "GOES-10",
+              "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2005/01/goes10/csv/g10_eps_5m_20050101_20050131.csv",
+              "sha256": "68fa9d231b46cd06a7616b70db9890f434d5374e06ff5e03ade3529cf51c25a4",
+              "feature_valid_bins": 0,
+              "reason": "channel_wholly_unavailable_in_higher_priority_archive"
+            },
+            {
+              "satellite": "GOES-12",
+              "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2005/01/goes12/csv/g12_eps_5m_20050101_20050131.csv",
+              "sha256": "f7e0eabd88fabee89b55d5913ff4f53fa14bef8b1589ed000939a3d52fe870ae",
+              "feature_valid_bins": 0,
+              "all_channel_valid_bins": {
+                "P3": 8923,
+                "P4": 8923,
+                "P5": 8923,
+                "P6": 0,
+                "P7": 0
+              },
+              "reason": "channel_wholly_unavailable_in_higher_priority_archive"
+            },
+            {
+              "satellite": "GOES-11",
+              "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2005/01/goes11/csv/g11_eps_5m_20050101_20050131.csv",
+              "sha256": "61dafb9a263eeb7ed63ffdc2eab66a06654962a473b005cf9f81fc599f961fdd",
+              "feature_valid_bins": 8803,
+              "all_channel_valid_bins": {
+                "P3": 8807,
+                "P4": 8810,
+                "P5": 8806,
+                "P6": 8803,
+                "P7": 8803
+              },
+              "reason": "first_declared_spacecraft_with_any_observed_channel_bin"
+            }
+          ],
+          "chosen_source": {
+            "satellite": "GOES-11",
+            "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2005/01/goes11/csv/g11_eps_5m_20050101_20050131.csv",
+            "sha256": "61dafb9a263eeb7ed63ffdc2eab66a06654962a473b005cf9f81fc599f961fdd",
+            "feature_valid_bins": 8803,
+            "all_channel_valid_bins": {
+              "P3": 8807,
+              "P4": 8810,
+              "P5": 8806,
+              "P6": 8803,
+              "P7": 8803
+            }
+          },
+          "partial_gap_spacecraft_switching": false,
+          "timestamp_semantics": "native_left_labelled_five_minute_average",
+          "cross_spacecraft_response": "Native measurements retain their detector response; no equal-response assertion"
+        }
+      ]
+    },
+    {
+      "year": 2006,
+      "sample_onset": "2006-01-02 12:00:00",
+      "finite_points": 288,
+      "min": 0.0021,
+      "max": 0.00562,
+      "point_source_segments": [
+        {
+          "source_month": "2006-01",
+          "source_product": "NOAA_EPS_UNCORRECTED_DIFFERENTIAL",
+          "source_satellite": "GOES-11",
+          "start_bin": 0,
+          "stop_bin_exclusive": 288
+        }
+      ],
+      "source_records": [
+        {
+          "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2006/01/goes10/csv/g10_eps_5m_20060101_20060131.csv",
+          "sha256": "160d337390090560204c8391187bacbe650ecd68aee60256b14608eec4562fff",
+          "product": "eps",
+          "satellite": "GOES-10",
+          "features": [
+            "P3",
+            "P4",
+            "P5",
+            "P6",
+            "P7"
+          ],
+          "selection_policy": "one_satellite_per_month_explicit_404_fallback_v1",
+          "absent_higher_priority_files": [],
+          "uncorrected_differential": true,
+          "units": "protons/(cm^2 s sr MeV)",
+          "quality_control": "finite_nonnegative_documented_fill_no_flags"
+        },
+        {
+          "source": "historical_channel_month_recovery",
+          "month": "2006-01",
+          "feature": "P6",
+          "selection_policy": "whole_month_channel_absence_fallback_v1",
+          "reason": "channel_wholly_unavailable_in_higher_priority_archive",
+          "attempted_sources": [
+            {
+              "satellite": "GOES-10",
+              "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2006/01/goes10/csv/g10_eps_5m_20060101_20060131.csv",
+              "sha256": "160d337390090560204c8391187bacbe650ecd68aee60256b14608eec4562fff",
+              "feature_valid_bins": 0,
+              "reason": "channel_wholly_unavailable_in_higher_priority_archive"
+            },
+            {
+              "satellite": "GOES-12",
+              "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2006/01/goes12/csv/g12_eps_5m_20060101_20060131.csv",
+              "sha256": "1aa8cc2970474ebeb4f51bd912171eacf396279b2f6e2be5a4e9992357c5a0a6",
+              "feature_valid_bins": 0,
+              "all_channel_valid_bins": {
+                "P3": 8920,
+                "P4": 8919,
+                "P5": 8919,
+                "P6": 0,
+                "P7": 0
+              },
+              "reason": "channel_wholly_unavailable_in_higher_priority_archive"
+            },
+            {
+              "satellite": "GOES-11",
+              "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2006/01/goes11/csv/g11_eps_5m_20060101_20060131.csv",
+              "sha256": "d0a7d7551be9e1bb9c8351ce40a6327d80d9dbb60669e9d667825fd321e99d28",
+              "feature_valid_bins": 8927,
+              "all_channel_valid_bins": {
+                "P3": 8927,
+                "P4": 8927,
+                "P5": 8927,
+                "P6": 8927,
+                "P7": 8927
+              },
+              "reason": "first_declared_spacecraft_with_any_observed_channel_bin"
+            }
+          ],
+          "chosen_source": {
+            "satellite": "GOES-11",
+            "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2006/01/goes11/csv/g11_eps_5m_20060101_20060131.csv",
+            "sha256": "d0a7d7551be9e1bb9c8351ce40a6327d80d9dbb60669e9d667825fd321e99d28",
+            "feature_valid_bins": 8927,
+            "all_channel_valid_bins": {
+              "P3": 8927,
+              "P4": 8927,
+              "P5": 8927,
+              "P6": 8927,
+              "P7": 8927
+            }
+          },
+          "partial_gap_spacecraft_switching": false,
+          "timestamp_semantics": "native_left_labelled_five_minute_average",
+          "cross_spacecraft_response": "Native measurements retain their detector response; no equal-response assertion"
+        }
+      ]
+    },
+    {
+      "year": 2007,
+      "sample_onset": "2007-01-02 12:00:00",
+      "finite_points": 288,
+      "min": 0.00314,
+      "max": 0.00659,
+      "point_source_segments": [
+        {
+          "source_month": "2007-01",
+          "source_product": "NOAA_EPS_UNCORRECTED_DIFFERENTIAL",
+          "source_satellite": "GOES-11",
+          "start_bin": 0,
+          "stop_bin_exclusive": 288
+        }
+      ],
+      "source_records": [
+        {
+          "url": "https://www.ncei.noaa.gov/data/goes-space-environment-monitor/access/avg/2007/01/goes11/csv/g11_eps_5m_20070101_20070131.csv",
+          "sha256": "c25ce5ac9a7c6ba7890cebca3e721890a08f3bd6abf2235b068c30b05fd3d0f5",
+          "product": "eps",
+          "satellite": "GOES-11",
+          "features": [
+            "P3",
+            "P4",
+            "P5",
+            "P6",
+            "P7"
+          ],
+          "selection_policy": "one_satellite_per_month_explicit_404_fallback_v1",
+          "absent_higher_priority_files": [],
+          "uncorrected_differential": true,
+          "units": "protons/(cm^2 s sr MeV)",
+          "quality_control": "finite_nonnegative_documented_fill_no_flags"
+        }
+      ]
+    }
+  ]
+}

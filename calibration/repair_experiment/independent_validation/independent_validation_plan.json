@@ -1,0 +1,29 @@
+{
+  "bank_sha256": "bd3663ef2aef4c4961702cb9053e12ad983e5cd19954674341749b5a9c0a49f0",
+  "coefficient_fitting": false,
+  "frozen_before_test": "bdb174aff77d9b7ed901048051b28ece9cc2913566b1868865f55cd930132c61",
+  "periods": [
+    {
+      "day": "2020-02-15",
+      "level": "L1b",
+      "satellite": 16
+    },
+    {
+      "day": "2020-02-16",
+      "level": "L1b",
+      "satellite": 16
+    },
+    {
+      "day": "2020-03-03",
+      "level": "L1b",
+      "satellite": 16
+    },
+    {
+      "day": "2020-03-04",
+      "level": "L1b",
+      "satellite": 16
+    }
+  ],
+  "reproduction": "Run calibration/repair_experiment.py against the archived baseline bank; this replays the same frozen test and is not a fresh test",
+  "schema": "sep-independent-measured-calibration-validation-v1"
+}

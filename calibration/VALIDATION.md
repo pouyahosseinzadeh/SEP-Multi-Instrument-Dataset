@@ -2,6 +2,20 @@
 
 The released response bank predicts the GOES-15 W-labelled uncorrected P3–P7 channel response from measured GOES-R SGPS spectra. Its outputs are instrument-equivalent estimates, with point status `D`; they are not native EPEAD measurements, native SGPS channel numbers, or proof of a homogeneous physical flux calibration across all satellites and years.
 
+## Independent measured-reference evidence
+
+The initial six-day check and its failed P3 background bias remain under `baseline_independent_validation/`, with the original bank in `baseline_proton_calibration_bank.json`. The active GOES-16 Level 1b P3 intercept includes a nonnegative offset of 0.0135208117, fitted to 575 simultaneous measured-reference residual pairs on 1–2 January 2020. Spectral weights, other channels, and the GOES-16 Level 2 / GOES-18 models are unchanged. This is a paired detector-background fit, not population mean matching.
+
+The offset and test plan were frozen before acquiring 15–16 February and 3–4 March 2020. Three days have complete quiet-regime coverage (864/864 pairs per channel). March 4 lacks one integral bin and remains unclassified, with all absolute comparisons preserved. On these untouched quiet days, P3 median relative bias improves from −26.24% to −4.91%, and MARE from 35.33% to 28.75%. All five channels satisfy the unchanged quiet error limits. Original bridge quiet/event regression checks also pass: P3 event R² is 0.90336 and MARE is 5.83%, conditional on 643 parent-supported bins from 864 planned bins. Full records are under `repair_experiment/` and the active measured tests under `independent_validation/`.
+
+All five quiet R² values remain negative, and all baseline and adjusted values are retained. The paper uses an all-channel bias/error/coverage table. The tests support the stated source and quiet conditions, not accurate quiet fluctuations, physical detector equivalence or broad independent measured-reference event validation. The active report has `quiet_reference_checks_passed: true`; its broader status remains incomplete because independent measured event evidence is absent.
+
+```bash
+.venv/bin/python -u -m sep_dataset.cli calibration-check
+```
+
+Existing verified raw responses are reused. `--offline` requires the complete raw cache. Sealed, registered held-out tests can be reproduced with the same coefficients; fitting days cannot be called independent tests. `--require-complete` also requires broad independent event evidence and therefore reports the remaining scope limit. Scientific builds reuse native spectral audits and recompute modern predictors with the active bank; they do not adjust already estimated CSV values.
+
 ## Observed reference
 
 The reference uses public simultaneous GOES-15 and GOES-16 data from September 2017. September 1–9 supplies training; September 10–16 supplies held-out event observations; September 20–30 supplies held-out quiet observations. September 17–19 is an additional previously unused post-event check. These additional days are not classified as quiet.

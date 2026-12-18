@@ -30,7 +30,7 @@ HEK_URL = "https://www.lmsal.com/hek/her"
 METHOD_URL = "https://arxiv.org/pdf/2310.15390"
 INTEGRAL_COLUMNS = ("GT5", "GT10", "GT30", "GT60", "GT100")
 CADENCE = pd.Timedelta(minutes=5)
-ASSOCIATION_RULE = "preceding_6h_same_above5_episode_largest_goes_class_v3_region_identity_audited"
+ASSOCIATION_RULE = "observed_gt10_episode_single_preceding_6h_flare_v4_competitors_excluded"
 
 
 def _date_bounds(start: object, end: object) -> tuple[pd.Timestamp, pd.Timestamp]:
@@ -205,8 +205,33 @@ def _three_run(mask: np.ndarray) -> int | None:
 
 
 def _grid(start: pd.Timestamp, stop: pd.Timestamp) -> pd.DatetimeIndex:
-    """Actual five-minute timestamps in the half-open interval [start, stop)."""
-    return pd.date_range(start.ceil("5min"), stop.ceil("5min") - CADENCE, freq=CADENCE)
+    """Complete nominal five-minute bins inside the true time interval.
+
+    A bin labelled t is conservatively treated as [t,t+5min). For an
+    off-cadence flare, a background bin extending past flare onset and a
+    forecast bin extending past the six-hour limit are both excluded.
+    """
+    return pd.date_range(start.ceil("5min"), (stop - CADENCE).floor("5min"), freq=CADENCE)
+
+
+def _observed_episode_start(flux, candidate):
+    """Find a measured episode start after a three-bin below-5-pfu reset.
+
+    An isolated subthreshold dip does not terminate an episode. Missing bins
+    or an unobserved left boundary cannot establish a new enhancement.
+    """
+    index = pd.date_range(flux.index.min(), candidate, freq=CADENCE)
+    values = flux.GT10.reindex(index)
+    below = (values < 5.0).to_numpy()
+    resets = np.flatnonzero(below[:-2] & below[1:-1] & below[2:])
+    if not len(resets):
+        return pd.NaT
+    after_reset = int(resets[-1]) + 3
+    tail = values.iloc[after_reset:]
+    if tail.empty or tail.isna().any():
+        return pd.NaT
+    starts = np.flatnonzero((tail > 5.0).to_numpy())
+    return tail.index[int(starts[0])] if len(starts) else pd.NaT
 
 
 def label_flare_events(
@@ -223,14 +248,18 @@ def label_flare_events(
     DatetimeIndex with GT5/GT10/GT30/GT60/GT100 columns.  Requests are bounded to
     a month plus background and event-end padding.  Missing observations never
     become negative labels.  With strict coverage, a label needs every expected
-    sample in the three-hour background and six-hour forecast window.  Without
+    complete five-minute bin inside the three-hour background and six-hour
+    forecast window. Bins straddling either boundary are excluded. Without
     it, confirmed positives may survive forecast gaps; negatives still require
     complete coverage, and the background always must be complete.
 
-    Competing candidates preceding the earliest enhancement by at most six
-    hours and lying in the same continuous above-5-pfu episode are assigned to
-    the largest X-ray flare (earlier onset breaks equal-class ties).  The paper
-    leaves the exact grouping unspecified; ASSOCIATION_RULE identifies ours.
+    One measured enhancement episode has at most one associated flare. An
+    episode starts above 5 pfu following three consecutive below-5-pfu bins and
+    ends at the first three consecutive below-5-pfu bins. Observations between
+    these boundaries must be complete. Among qualifying candidate flares in
+    the six hours preceding the episode start, the largest X-ray flare wins
+    (earlier onset breaks ties). Other candidate flares in that same episode
+    are excluded, never assigned NSEP. Censored episodes remain unresolved.
     """
     if callable(proton_flux_df):
         if flux_provider is not None:
@@ -279,8 +308,9 @@ def label_flare_events(
             actual_peak = goes_class_flux(flare.get("xrsclass"))
         if not np.isfinite(actual_peak):
             status, candidate = "excluded_missing_xray_class", pd.NaT
-        event_end = pd.NaT
+        event_end, episode_start = pd.NaT, pd.NaT
         if pd.notna(candidate):
+            episode_start = _observed_episode_start(flux, candidate)
             end_index = pd.date_range(candidate, min(flux.index.max(), candidate + pd.Timedelta(days=end_padding_days)), freq=CADENCE)
             values = flux["GT10"].reindex(end_index)
             end_position = _three_run((values < 5.0).to_numpy())
@@ -292,9 +322,12 @@ def label_flare_events(
             "in_requested_range": bool(flare.get("_in_requested_range", True)),
             "status": status, "event_type": np.nan,
             "background_max_gt10_pfu": background.max() if background.notna().any() else np.nan,
+            "background_expected_bins": len(background), "background_valid_bins": int(background.notna().sum()),
+            "forecast_expected_bins": len(forecast), "forecast_valid_bins": int(forecast.notna().sum()),
             "background_valid_fraction": float(background.notna().mean()),
             "forecast_valid_fraction": float(forecast.notna().mean()),
-            "candidate_sep_start": candidate, "observed_sep_end": event_end,
+            "candidate_sep_start": candidate, "observed_episode_start": episode_start,
+            "observed_sep_end": event_end, "enhancement_id": "",
             "peak_xray_w_m2": actual_peak,
             "peak_xray_basis": flare.get("_peak_flux_basis", "GOES_class"),
             "source_url": flare.get("_source_url", HEK_URL),
@@ -313,26 +346,29 @@ def label_flare_events(
 
     audit = pd.DataFrame(records)
     candidates = audit[audit.status.eq("candidate")].sort_values(["candidate_sep_start", "FlrOnset"])
-    unassigned = set(candidates.index)
-    for seed_index, seed in candidates.iterrows():
-        if seed_index not in unassigned:
+    censored = candidates.index[candidates.observed_sep_end.isna()]
+    audit.loc[censored, "status"] = "excluded_censored_enhancement_episode"
+    # A measured end is globally unique to a continuous enhancement. Grouping
+    # by that boundary also links later rises across calendar-month requests.
+    for episode_end, members in candidates.loc[candidates.observed_sep_end.notna()].groupby("observed_sep_end", sort=True):
+        starts = members.observed_episode_start.dropna().unique()
+        if len(starts) != 1:
+            audit.loc[members.index, "status"] = "excluded_censored_enhancement_episode"
             continue
-        first_onset = seed["candidate_sep_start"]
-        episode_end = seed["observed_sep_end"]
-        # An unresolved long episode is bounded to the six-hour association horizon.
-        limit = episode_end if pd.notna(episode_end) else first_onset + pd.Timedelta(hours=6)
-        eligible = candidates.loc[list(unassigned)]
-        eligible = eligible[
-            (eligible.FlrOnset <= first_onset)
-            & (eligible.FlrOnset >= first_onset - pd.Timedelta(hours=6))
-            & (eligible.candidate_sep_start < limit)
-        ]
+        episode_start = pd.Timestamp(starts[0])
+        enhancement_id = "GT10:" + episode_start.isoformat() + "/" + episode_end.isoformat()
+        audit.loc[members.index, "enhancement_id"] = enhancement_id
+        audit.loc[members.index, "observed_episode_start"] = episode_start
+        eligible = members[members.FlrOnset.le(episode_start)
+                           & members.FlrOnset.ge(episode_start - pd.Timedelta(hours=6))]
+        if eligible.empty:
+            audit.loc[members.index, "status"] = "excluded_no_flare_before_observed_episode"
+            continue
         winner = eligible.sort_values(["peak_xray_w_m2", "FlrOnset"], ascending=[False, True]).index[0]
-        for member in eligible.index:
-            audit.loc[member, "event_type"] = int(member == winner)
-            audit.loc[member, "status"] = "positive" if member == winner else "negative_competing_flare"
-            audit.loc[member, "competing_winner_id"] = str(audit.loc[winner, "flare_id"])
-            unassigned.remove(member)
+        audit.loc[members.index, "status"] = "competing_flare_not_selected"
+        audit.loc[members.index, "competing_winner_id"] = str(audit.loc[winner, "flare_id"])
+        audit.loc[winner, "event_type"] = 1
+        audit.loc[winner, "status"] = "positive"
     audit.loc[audit.status.eq("negative"), "event_type"] = 0
 
     # Distinct catalog records can describe the same physical flare with

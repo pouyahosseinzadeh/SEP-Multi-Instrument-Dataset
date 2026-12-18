@@ -1,0 +1,11 @@
+% Author proof defaults. scripts/build_manuscript.py replaces this file using
+% a completed, validated full-period dataset; no old release counts are reused.
+\newif\ifreleaseverified
+\releaseverifiedfalse
+\newcommand{\AuthorBuildNotice}{\begin{center}\fbox{\parbox{0.9\textwidth}{\small Author proof: full-period labeling and historical recovery must complete before the final sample counts, annual figures and release identifier can be inserted. Calibration limitations reported below are based on completed independent tests. This proof is not a verified final data-release description.}}\end{center}}
+\newcommand{\ReleaseSummary}{All seven feature files share sample identities and labels. Final membership is established by the full-period association and quality audits.}
+\newcommand{\ReleaseDataDescription}{Each feature CSV contains the shared metadata followed by 288 ordered predictor values.}
+\newcommand{\ReleaseCoverageSummary}{Final retained counts, annual coverage and exclusions are calculated from the completed uniform-label release, rather than copied from earlier processed files.}
+\newcommand{\ReleaseLabelAgreement}{The saved label-agreement report separates original-label agreement, changed assignments and unresolved observation coverage for the historical and later periods.}
+\newcommand{\ReleaseQualitySummary}{The per-bin quality sidecars provide feature-specific counts and fractions for the final retained matrices.}
+\newcommand{\ReleaseArchive}{\textit{the permanent identifier to be assigned to the completed seven-feature deposit}}

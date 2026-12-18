@@ -1,0 +1,30 @@
+{
+  "bank_sha256": "3c96bcf914e9ddeb07b29aa393f035b16d60ea35d37d2153300d07620b23c185",
+  "estimator": "max(0, median(measured P3 minus frozen baseline P3)) on simultaneous valid training pairs",
+  "feature_adjusted": "P3",
+  "known_baseline": "Previously reported six-day independent evaluation is development context; those days are not untouched tests here",
+  "minimum_pairs": 100,
+  "other_features": "unchanged",
+  "quiet_bias_limit": 0.2,
+  "quiet_coverage_minimum": 0.95,
+  "quiet_mare_limit": 0.35,
+  "schema": "paired-P3-offset-experiment-v1",
+  "scope": "source-specific additive instrument-background response; no physical flux homogenization or broad event certification",
+  "source_key": {
+    "energy_coordinate_basis": "geometric_mean_of_native_L1b_nominal_label_bounds",
+    "source_detector": "SGPS-X physical west",
+    "source_product": "NOAA_SGPS_L1B_VALID_1S_TO_5MIN",
+    "source_satellite": "GOES-16"
+  },
+  "test_tuning": false,
+  "training_days": [
+    "2020-01-01",
+    "2020-01-02"
+  ],
+  "untouched_test_days": [
+    "2020-02-15",
+    "2020-02-16",
+    "2020-03-03",
+    "2020-03-04"
+  ]
+}

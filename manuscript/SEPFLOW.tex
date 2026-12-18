@@ -1,0 +1,241 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,tabularx,array}
+\usepackage[superscript]{cite}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\usepackage[font=small,labelfont=bf,skip=6pt]{caption}
+\usepackage{microtype,placeins}
+\setlength{\emergencystretch}{2em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\graphicspath{{figures/}}
+\input{release_results.tex}
+\title{Flare-aligned X-ray and proton time series for solar energetic particle forecasting from 1998 to 2025}
+\author{Pouya Hosseinzadeh$^{1}$, Soukaina Filali Boubrahimi$^{1}$,\\ Shah Muhammad Hamdi$^{1}$\\[5pt]
+\small $^{1}$Department of Computer Science, Utah State University, Logan, UT, USA\\
+\small Correspondence: \texttt{pouya.hosseinzadeh@usu.edu}}
+\date{}
+\begin{document}
+\maketitle
+\AuthorBuildNotice
+\begin{abstract}
+Time-resolved observations linked to solar flares support studies of the conditions preceding solar energetic particle (SEP) enhancements. SEPFLOW organizes two soft X-ray bands and five differential proton channels into aligned, flare-centered sequences over 1998--2025. Each retained sample contains 288 five-minute values per feature over a nominal 24-hour pre-flare interval. A common observation-based association procedure is applied across all years, with one competing flare selected per qualifying particle enhancement. Non-SEP input windows overlapping any source SEP input window are excluded. Original observations and availability evidence are reused, while missing historical measurements and absent flare inventories are sought in the NOAA archive. Quality records distinguish measured values, calibrated estimates of earlier proton-channel responses, interpolation and edge filling. Integral peak-flux metadata support energy-specific selections above 5, 10, 30, 60 and 100~MeV. Source audits and independent response-model checks document both the scope and limitations of this retrospective forecasting resource.
+\end{abstract}
+
+\section*{Background \& Summary}
+Solar energetic particles can increase radiation exposure for spacecraft and human activities in space. Their production and arrival near Earth depend on eruption physics and magnetic connectivity, so a solar flare does not necessarily produce a particle enhancement measured by GOES\cite{reames}. Reproducible forecasting studies require explicitly defined targets, input intervals and observation-quality records\cite{camporeale}.
+
+MEMPSEP already supplies flare-associated, multimodal observations, including time sequences and imaging data\cite{mempsep}. SEP-PRISM supplies a longer, multi-source record and a daily next-24-hour operational forecasting representation, as well as underlying processed observations\cite{yu}. SEPFLOW addresses a more specific data representation: a common 288-bin pre-flare sequence for both GOES soft X-ray bands and five differential proton channels, with one full-period labeling implementation, shared sample selection and bin-level processing evidence. Table~\ref*{tab:comparison} states the task-level distinction.
+
+The historical flare inventory and five archived predictors draw on an earlier observational deposit by the authors\cite{baseline}. Those records are credited as inputs; their event labels are retained only for comparison with the labels computed here. P3 and P7 and unavailable historical predictor bins are obtained from native NOAA products. The contribution is the resulting GOES sequence representation and its reproducible labeling, source recovery, cross-class overlap control and processing audits. \ReleaseSummary
+
+\begin{table}[tbp]
+\centering\small
+\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\textwidth}{l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Resource} & \textbf{Published task and representation} & \textbf{Relation to SEPFLOW}\\
+\midrule
+MEMPSEP & Flare-associated SEP occurrence and properties; multivariate time series and remote-sensing observations, 1998--2013. & Scientific and historical source context; SEPFLOW uses seven GOES predictors and a common full-period association audit.\\
+SEP-PRISM & Multi-source observations, 1986--2025; daily summaries of historical windows paired with next-24-hour operational SEP targets. & Complementary forecasting unit: SEPFLOW retains 288 bins aligned to individual flares and five differential proton series.\\
+SEPFLOW & Two X-ray and five differential proton series per flare, 1998--2025; shared identities, labels and quality selection. & A documented sequence product with original-label comparisons, recovery records and per-bin observation/processing codes.\\
+\bottomrule
+\end{tabularx}
+\caption{Scope relative to related resources. The comparison distinguishes forecasting units and released representations; the related resources also provide underlying observations and provenance.}
+\label{tab:comparison}
+\end{table}
+
+\section*{Methods}
+\subsection*{Observation sources and recovery}
+The pipeline assembles flare candidates, establishes labels from integral proton observations, maps predictor observations to common windows, applies source and gap limits, and removes cross-class input overlap (Fig.~\ref*{fig:workflow}). Table~\ref*{tab:features} describes the seven predictors. Integral label observations are separate from the differential predictor channels.
+
+Checksummed archived Xs, Xl and P4--P6 series for 1998--2013 are read together with the original unfilled-availability masks\cite{baseline}. Original valid anchors must match their stored numerical fingerprints. Earlier interpolations are restored to missing before processing; an inherited source code alone does not establish measurement origin. Native historical EPS/EPEAD products provide P3 and P7 and can recover unavailable predictor anchors. Recovery preserves existing valid anchors and never substitutes a different feature or flare. For new historical flare candidates, all seven predictor series are acquired from their configured sources.
+
+One explicitly ordered spacecraft is selected per monthly historical product. A lower-priority spacecraft is considered after a genuine archive-file absence or when the requested channel is unavailable throughout that month. The reason is recorded for the feature-month; a connection or parse failure stops acquisition. Within-month spacecraft switching is not used to fill individual gaps. Older EPS records provide fill codes but no per-sample quality flags; EPEAD requires a zero quality flag and positive sample count. URLs, checksums, spacecraft and products accompany the observations\cite{noaa}.
+
+For 2014 onward, XRS observations are obtained from the operational one-minute GOES record through CCMC ISWA and averaged into trailing, right-labeled five-minute means\cite{hapi}. Historical native NOAA five-minute XRS records are left-labeled and have a five-minute availability guard. Source-era XRS calibrations are retained; independent cross-calibration of the XRS generations is not claimed\cite{xrs}.
+
+Before 5 March 2020 at 00:00 UTC, later-period differential proton observations use the W-labeled, uncorrected GOES-15 EPEAD product. The label does not imply a fixed viewing direction under spacecraft yaw changes. Subsequently, supported SGPS spectra provide estimates of the GOES-15 channel responses. Older EPS and EPEAD responses also differ. Channel names and reference energies therefore do not establish identical physical response across satellites.
+
+\begin{table}[tbp]
+\centering\small
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\textwidth}{lXl}
+\toprule
+\textbf{Feature} & \textbf{Quantity} & \textbf{Band or reference energy}\\
+\midrule
+Xs & Short-wave soft X-ray irradiance, W m$^{-2}$ & 0.05--0.4 nm\\
+Xl & Long-wave soft X-ray irradiance, W m$^{-2}$ & 0.1--0.8 nm\\
+P3 & Differential proton flux & 11.6 MeV\\
+P4 & Differential proton flux & 30.6 MeV\\
+P5 & Differential proton flux & 63.1 MeV\\
+P6 & Differential proton flux & 165 MeV\\
+P7 & Differential proton flux & 433 MeV\\
+\bottomrule
+\end{tabularx}
+\caption{Seven time-series predictors. Proton units are protons cm$^{-2}$ s$^{-1}$ sr$^{-1}$ MeV$^{-1}$. Proton energies identify the GOES-15 product, rather than integral thresholds or ideal rectangular passbands. Historical EPS/EPEAD definitions and the source identities of modern response estimates remain recorded.}
+\label{tab:features}
+\end{table}
+
+\begin{figure}[tbp]
+\centering\small
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{0.93\textwidth}{>{\centering\arraybackslash}X}
+\toprule
+Historical flare inventory + NOAA flare reports + cached later-period flare records\\
+$\downarrow$\\
+Full-period observed integral-flux labels and one-flare-per-enhancement assignment\\
+$\downarrow$\\
+Reuse verified predictor anchors; acquire missing observations; apply source-specific proton response models\\
+$\downarrow$\\
+Common gap and identity limits; remove NSEP input windows overlapping source SEP inputs\\
+$\downarrow$\\
+Seven aligned 288-bin files + source, label, recovery and bin-quality audits\\
+\bottomrule
+\end{tabularx}
+\caption{SEPFLOW construction. Previously acquired observations and successful download caches are reused. The same association implementation is applied throughout 1998--2025; missing label observations are not assigned a negative label.}
+\label{fig:workflow}
+\end{figure}
+
+\subsection*{Flare selection and full-period SEP association}
+The historical candidate inventory is combined with later-period GOES flare records. Missing historical years are queried from the NOAA annual XRS flare reports; the HEK/SWPC service supplies later candidates\cite{annual,hek}. C-, M- and X-class candidates are retained. Duplicate records are reconciled using onset times and available active-region/timing evidence, without choosing between records according to an inherited SEP label. Boundary flares are included where needed to evaluate competing associations.
+
+The following procedure is applied to every requested year, including 1998--2013. Let $t_f$ denote flare onset and $J_{>10}(t)$ the observed five-minute integral proton flux above 10~MeV. Its association threshold is
+\begin{equation}
+J_{\mathrm{thr}}(t_f)=\max\left\{5\ \mathrm{pfu},\ \max_{t\in[t_f-3\,\mathrm{h},t_f)}J_{>10}(t)\right\},
+\end{equation}
+where pfu denotes protons cm$^{-2}$ s$^{-1}$ sr$^{-1}$. A candidate enhancement starts at the first of three consecutive five-minute bins exceeding this threshold during the six hours after onset. Complete background and search-window observations are required. Missing label coverage makes an association unresolved; the inherited label is not used as a fallback.
+
+Historical label fluxes use the native corrected EPS integral measurements, followed by corrected EPEAD and operational integral products. In the EPS files, $>5$, $>10$, $>30$, $>60$ and $>100$~MeV correspond to \texttt{p2\_flux\_ic}, \texttt{p3\_flux\_ic}, \texttt{p4\_flux\_ic}, \texttt{p6\_flux\_ic} and \texttt{p7\_flux\_ic}. The \texttt{p5\_flux\_ic} threshold is $>50$~MeV and is not relabeled $>60$~MeV. Unpublished or invalid high-energy integral measurements remain unavailable, even when the retained predictor matrices are complete. Label fluxes are not interpolated or inferred from the differential predictor channels.
+
+A measured enhancement episode starts above 5~pfu following three consecutive below-5-pfu bins and ends at the first of three consecutive bins below 5~pfu. An isolated subthreshold dip does not end the episode. The search is bounded at 30 days, and missing intervening observations or censored boundaries leave the association unresolved. Among qualifying flares in the six hours preceding the measured episode start, the largest reported X-ray peak wins, with earlier onset breaking ties. The same episode is assigned to at most one flare across the entire construction period. Other competing flares in that episode are excluded rather than assigned NSEP. A flare without a qualifying new rise can still receive an NSEP label during elevated background; the controls are not asserted to be physically quiet.
+
+The audit retains each original label and the new observation-based decision, including changed, agreeing and unresolved cases by period. The common implementation removes a procedural boundary at 2014; it does not eliminate instrumental differences between the integral-flux products. NSEP denotes no assigned qualifying enhancement under this rule, rather than an absence of particles throughout the surrounding interval. The association criterion is distinct from the NOAA operational threshold of 10~pfu above 10~MeV.
+
+\subsection*{Proton response estimation}
+SGPS and EPEAD channel responses cannot be concatenated as equivalent measurements\cite{kress}. For $k\in\{\mathrm{P3},\ldots,\mathrm{P7}\}$, the estimated uncorrected GOES-15 response is
+\begin{equation}
+\widehat y_k(t)=b_k+\sum_{j\in\mathcal J_k}w_{kj}x_j(t),\qquad b_k\geq0,\quad w_{kj}\geq0,
+\end{equation}
+where $x_j$ is a native SGPS spectral measurement. Input bands overlap or extend above the earlier response; P3 includes the overlapping 6.5--12~MeV SGPS band. A robust relative-error loss fits nonnegative coefficients and a background offset.
+
+The direct model is fitted to simultaneous GOES-16 Level~2 SGPS and GOES-15 EPEAD observations on 1--9 September 2017. Separate GOES-16 Level~1b and GOES-18 Level~2 bridge models use a supported GOES-16-derived reference, so their targets are estimates. Level~1b five-minute means require at least 50\% valid one-second samples. Applicability checks cover spacecraft, product, detector direction, energy coordinates and tested spectral domain. Unsupported spectra remain unavailable. Coefficients, source restrictions and bridge lineage are retained. The estimates include the earlier detector's background response; they are not reconstructed observations from a retired detector or background-subtracted particle spectra.
+
+The GOES-16 Level~1b P3 bridge includes a source-specific additive background term fitted from 575 valid simultaneous GOES-15/GOES-16 pairs on 1--2 January 2020. The term is the median observed-minus-estimated residual, $\delta_{\mathrm{P3}}=0.0135208117$~protons cm$^{-2}$ s$^{-1}$ sr$^{-1}$ MeV$^{-1}$, added to the P3 intercept. Spectral weights and other channels are unchanged. This paired-observation fit targets the detector background and does not match annual means across unrelated samples.
+
+Independent whole-day checks outside all fitting intervals apply the frozen bank without refitting. The days are declared in a saved validation plan. Comparisons use simultaneous measured GOES-15 references, retain measured zeros, and report requested-bin denominators, coverage, bias and absolute errors. A day is called quiet only when its complete observed $>10$~MeV record remains below 5~pfu; incomplete regime observations are reported as unclassified. These checks extend the evidence beyond a single month without treating a bridge target as an independent observation.
+
+\subsection*{Temporal alignment, gap handling and overlap removal}
+Times are UTC. Onset $t_f$ is rounded upward to the five-minute boundary $a$, leaving on-grid values unchanged. Nominal timestamps are
+\begin{equation}
+t_i=a-24\,\mathrm{h}+(i-1)\times5\,\mathrm{min},\qquad i=1,\ldots,288.
+\end{equation}
+The sequence runs from $a-24$~h to $a-5$~min. For directly acquired observations, averaging intervals ending after reported onset are unavailable. Source-specific time-label conventions are kept in acquisition metadata. Inherited observations with uncertain bin conventions receive a conservative five-minute interval-end guard: a final off-grid bin that could end after reported onset is rejected and its removal is audited. Source recovery does not reacquire a bin past that guard. Complete telemetry latency is not recoverable for inherited records.
+
+A flare is retained only when every feature has at least 216 source-supported anchors and no missing run longer than 24 bins. Wholly unavailable features, unsupported proton spectra and windows crossing the proton-instrument boundary exclude the flare from all seven files. Interior gaps in retained windows use linear interpolation between valid anchors. Edge gaps use the nearest within-window anchor. No other flare or class label supplies replacement values, and measured zeros remain valid. Gap filling is retrospective within the pre-flare window.
+
+An NSEP sample is excluded whenever its nominal 24-hour input shares any five-minute bin with any source SEP input window, including an SEP later excluded for feature quality. This is applied after the common full-period association procedure. Physical identity checks also prevent a flare from appearing with both labels. These rules do not remove within-class overlapping windows or establish statistical independence. The output files share flare identities, binary labels and row order.
+
+\FloatBarrier
+\section*{Data Records}
+\ReleaseDataDescription
+Filenames follow \path{1998_2025_MEMSEP_dataset_with_<feature>_filled.csv}. The prefix is Xs, Xl or P3--P7. Columns \texttt{<feature>\_288} through \texttt{<feature>\_1} run from oldest to most recent. Shared metadata include \texttt{FlrOnset}, the binary \texttt{event\_type} target (1 SEP, 0 NSEP), flare descriptors and event-level particle quantities. Missing event metadata remain missing and are not replaced by zeros.
+
+Per-feature quality files preserve a code for every bin: measured observation O, channel-response estimate D, linear interpolation I and edge fill E. Inherited anchors are classed as measured only after the original unfilled masks and measurement fingerprints establish that origin; an unaudited inherited code is not automatically measured. Recovery records identify new native observations without disguising them as estimates or interpolation. The manifest inventories file and audit checksums; row mappings, exclusions, association decisions and source identities accompany the matrices. Complete feature matrices do not imply that every value is directly measured.
+
+\subsection*{Integral energy selections}
+Fields \texttt{sep\_peak\_1}--\texttt{sep\_peak\_5} contain event-level integral peak flux above 5, 10, 30, 60 and 100~MeV. These describe particles above a threshold, whereas P3--P7 are differential predictor channels. The energy-specific selections require \texttt{event\_type}=1 and a finite peak at least 5~pfu for $>5$, $>30$, $>60$ and $>100$~MeV, or 10~pfu for $>10$~MeV. A filled peak field alone is insufficient. The selections can overlap; alternative flux cuts are valid for other stated tasks. Fluence availability is not required for these peak-based selections.
+\ifreleaseverified
+\input{energy_selection_table.tex}
+\fi
+
+\ifreleaseverified
+\subsection*{Example sequences}
+Figure~\ref*{fig:examples} shows Xl and P4 for the same deterministic SEP and NSEP examples in the validated release. Samples are selected by date from eligible complete rows, rather than by visual separation. Their class and energy-cut membership are checked against the saved metadata.
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figure_02_examples.pdf}
+\caption{\ExampleCaption}
+\label{fig:examples}
+\end{figure}
+\fi
+
+\section*{Technical Validation}
+\subsection*{Coverage, recovered years and label agreement}
+File validation checks checksums, shared metadata and row order, source-supported proton estimates, physical identities and 288 finite values per feature. Uniform-label audits must reconcile the retained and excluded rows with their observed association decisions. Cross-class overlap is checked against all resolved source SEP inputs, not only retained SEP inputs. \ReleaseCoverageSummary
+
+The inherited source had two distinct causes of missing years. All P6 windows in the 2005--2007 candidate inventory were unavailable: 603 candidate flares in 2005, 139 in 2006 and 80 in 2007, totaling 822. That is a gap in the inherited input product, not evidence that NOAA measured no proton flux. The source inventory contained no flare candidates for 2008 or 2009. NOAA annual XRS reports contain 9 and 28 C-, M- or X-class candidates in those years, respectively. Those numbers precede label-coverage, predictor-quality and overlap selection; they are not retained-sample counts. Recovery and final annual tables distinguish candidates, resolved labels and retained samples, with remaining exclusions explicitly recorded. Calendar coverage cannot be inferred from the requested start and end dates alone.
+
+\ReleaseLabelAgreement
+\ifreleaseverified
+\input{sample_counts_table.tex}
+\input{coverage_recovery_table.tex}
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figure_03_annual_counts.pdf}
+\caption{Annual retained SEP and NSEP counts from the completed full-period association and quality selection. All requested years are displayed, including years with zero retained samples.}
+\label{fig:annual}
+\end{figure}
+\fi
+
+\subsection*{Measured, estimated and filled values}
+\ReleaseQualitySummary
+The per-feature quality records separate response estimates from observations and from interpolation. Summary fractions are calculated over retained bins, not independent events. A fully estimated modern proton window is not independently validated merely because its completed mean agrees with a measured-only mean in other windows. Users can impose measured-only or low-imputation sensitivity selections using the saved masks.
+\ifreleaseverified
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\textwidth]{figure_04_value_categories.pdf}
+\caption{Fractions of measured observations, channel-response estimates, interpolated bins and edge-filled bins per feature. Inherited anchors enter the measured category only after original-source verification.}
+\label{fig:quality}
+\end{figure}
+\fi
+
+\subsection*{Validation of proton response estimates}
+The direct model has 2,014 valid observed-reference event pairs from 2,016 requested bins on 10--16 September 2017. Quiet testing on 20--30 September contains 3,127/3,168 valid pairs for P3 and 3,153/3,168 for P4--P7. Held-out event median absolute relative errors (MAREs) range from 5.37\% to 16.27\%. Positive-reference relative bias is $100\operatorname{median}[(\widehat y-y)/y]$, and MARE is $100\operatorname{median}[|\widehat y-y|/y]$. Measured zeros contribute to coverage and absolute errors, but cannot contribute to division-based relative errors.
+
+Independent measured-reference testing uses 15--16 February and 3--4 March 2020, with those dates held apart from background-term fitting. Three days have complete quiet-regime observations, giving 864 planned bins per channel. One day, 4 March, lacks one integral-flux bin and remains unclassified; its absolute comparisons remain in the complete records. Table~\ref*{tab:calibration} reports all five channels on the classified quiet days. Before the paired background fit, P3 median relative bias and MARE on these test days were $-26.24$\% and 35.33\%; with the fitted term they are $-4.91$\% and 28.75\%. All five channels meet the declared 20\% quiet-bias and 35\% MARE limits on this measured-reference test. This result applies to the tested GOES-16 Level~1b source and quiet conditions.
+
+\input{calibration_table.tex}
+
+Quiet-condition $R^2$ is negative for all five channels in the independent test. P3 changes from $-0.469$ to $-0.059$ after the background fit and remains negative: improved background-level agreement does not establish reproduction of quiet fluctuations. Quiet-condition variability remains a limitation of the response estimates. The near-background dynamic range contributes to this behavior. Complete numerical records retain $R^2$, including negative values, together with absolute errors, measured-zero counts, coverage denominators and daily results. Bias and error statistics summarize agreement in flux magnitude, while $R^2$ quantifies reproduction of variability.
+
+Original model gates require 95\% held-out coverage, at least 100 valid pairs per regime, quiet/event absolute median relative bias at most 20\%/30\%, MARE at most 35\%, and event $R^2\geq0.80$. The background-adjusted P3 bridge also remains within its original event and quiet error gates; its event MARE is 5.83\% and its event $R^2$ is 0.903 on the supported bridge-reference pairs. Independent measured-reference testing is evaluated separately from these bridge-target tests. Both bridge event tests have supported targets for 643 of 864 planned bins (74.4\%); the 95\% bridge coverage gate is conditional on those targets. GOES-16 Level~1b predicts 643/643 supported bins, and GOES-18 Level~2 predicts 642/643 for P3/P4 and 643/643 for P5--P7. Those tests use estimated references and inherit their uncertainty.
+
+The direct spectral fit and measured-reference event validation remain concentrated in September 2017. The January 2020 paired background fit and separate February--March tests broaden quiet-condition evidence, but do not provide independent measured-reference event validation across multiple episodes or establish transferable calibration for every subsequent spacecraft and condition. Modern proton response estimates should therefore be analyzed with their source and applicability records, and quiet-regime bias and variability limitations should be considered explicitly.
+
+\FloatBarrier
+\section*{Usage Notes}
+The seven sequences can be joined using the shared row mapping to construct a $288\times7$ input. Normalization must use training data only. Targets, integral event peaks, fluences and post-onset flare descriptors must not be used as pre-flare predictors. Chronological or episode-aware evaluation should separate dependent windows; cross-class overlap filtering does not remove within-class dependence. Class imbalance requires measures beyond overall accuracy.
+
+Measured-only analyses should retain verified original observations while separating estimates and gap-filled values. Calibration bridges include retrospectively acquired 2024/2025 observations, so experiments must consider when calibration information would have been available. Reusing retrospective source files does not reconstruct real-time telemetry latency. SEPFLOW is intended for reproducible studies of flare-associated SEP occurrence, rather than a claim of operational forecasting skill, uniform instrument response or complete observational coverage.
+
+\section*{Data Availability}
+Seven aligned feature files, quality sidecars, label and recovery audits, calibration artifacts and numerical validation records form the SEPFLOW release. The archived release is identified by \ReleaseArchive. The historical source deposit\cite{baseline} is a separate input product and does not identify the current seven-feature release.
+
+\section*{Code Availability}
+Acquisition, uniform labeling, recovery, processing, validation, figure generation and manuscript assembly code are available in the \href{https://github.com/pouyahosseinzadeh/SEP-Multi-Instrument-Dataset}{SEP-Multi-Instrument-Dataset repository}. The dataset manifest and manuscript build record preserve input and code checksums. Existing measured predictors and download caches can be reused without recollecting the complete project.
+
+\section*{Acknowledgements}
+The authors acknowledge the teams maintaining NOAA GOES, HEK and CCMC services and the catalog and archive providers cited in this descriptor.
+\section*{Funding}
+This project was supported in part by the National Science Foundation, Division of Atmospheric and Geospace Sciences, under awards 2204363, 2240022, 2530946 and 2301397.
+% Author contributions and competing interests are supplied by the authors.
+\begingroup\small
+\begin{thebibliography}{99}
+\bibitem{reames} Reames, D. V. The two sources of solar energetic particles. \textit{Space Sci. Rev.} \textbf{175}, 53--92 (2013). \url{https://doi.org/10.1007/s11214-013-9958-9}
+\bibitem{camporeale} Camporeale, E. The challenge of machine learning in space weather: nowcasting and forecasting. \textit{Space Weather} \textbf{17}, 1166--1207 (2019). \url{https://doi.org/10.1029/2018SW002061}
+\bibitem{mempsep} Moreland, K. \textit{et al.} MEMPSEP-III. A machine learning-oriented multivariate data set for forecasting the occurrence and properties of solar energetic particle events using a multivariate ensemble approach. \textit{Space Weather} \textbf{22}, e2023SW003765 (2024). \url{https://doi.org/10.1029/2023SW003765}
+\bibitem{yu} Yu, Y. \textit{et al.} A multi-source dataset for solar energetic particle forecasting. \textit{Sci. Data} (2026). \url{https://doi.org/10.1038/s41597-026-08552-x}
+\bibitem{baseline} Hosseinzadeh, P., Filali Boubrahimi, S. \& Hamdi, S. M. A multi-instrument time-series dataset for solar energetic particle event prediction. Zenodo (2025). \url{https://doi.org/10.5281/zenodo.17595580}
+\bibitem{noaa} NOAA National Centers for Environmental Information. GOES 1--15 space weather instruments and data archive. \url{https://www.ncei.noaa.gov/products/goes-1-15/space-weather-instruments}
+\bibitem{annual} NOAA National Centers for Environmental Information. Annual GOES XRS flare reports. \url{https://www.ngdc.noaa.gov/stp/space-weather/solar-data/solar-features/solar-flares/x-rays/goes/xrs/}
+\bibitem{hapi} NASA Community Coordinated Modeling Center. Integrated Space Weather Analysis Heliophysics Application Programmer's Interface. \url{https://iswa.ccmc.gsfc.nasa.gov/hapi/}
+\bibitem{xrs} Woods, T. N. \textit{et al.} GOES-R series X-ray sensor (XRS): 1. Design and pre-flight calibration. \textit{J. Geophys. Res. Space Phys.} \textbf{129}, e2024JA032925 (2024). \url{https://doi.org/10.1029/2024JA032925}
+\bibitem{kress} Kress, B. T. \textit{et al.} Observations from NOAA's newest solar proton sensor. \textit{Space Weather} \textbf{19}, e2021SW002750 (2021). \url{https://doi.org/10.1029/2021SW002750}
+\bibitem{hek} Hurlburt, N. \textit{et al.} Heliophysics Event Knowledgebase for the Solar Dynamics Observatory and beyond. \textit{Sol. Phys.} \textbf{275}, 67--78 (2012). \url{https://doi.org/10.1007/s11207-010-9624-2}
+\end{thebibliography}
+\endgroup
+\end{document}

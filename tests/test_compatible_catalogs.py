@@ -105,8 +105,10 @@ def test_competing_flares_assign_one_enhancement_to_largest_xray_flare():
     flux = _flux()
     flux.loc["2025-01-02T01:00:00Z":"2025-01-02T01:55:00Z", "GT10"] = 8
     labels, audit = cc.label_flare_events(flares, flux)
-    assert labels.event_type.tolist() == [0, 1]
-    assert audit.status.tolist() == ["negative_competing_flare", "positive"]
+    assert labels.event_type.tolist() == [1]
+    assert labels.FlrOnset.iloc[0] == pd.Timestamp("2025-01-02T00:30:00Z")
+    assert audit.status.tolist() == ["competing_flare_not_selected", "positive"]
+    assert pd.isna(audit.event_type.iloc[0])
     assert audit.competing_winner_id.nunique() == 1
 
 
@@ -118,9 +120,9 @@ def test_competing_halo_across_year_boundary_does_not_export_halo_rows():
     flux = _flux()
     flux.loc["2025-01-01T01:00:00Z":"2025-01-01T01:55:00Z", "GT10"] = 8
     labels, audit = cc.label_flare_events(flares, flux)
-    assert len(labels) == len(audit) == 1
-    assert labels.event_type.tolist() == [0]
-    assert labels.iloc[0].FlrOnset.year == 2025
+    assert labels.empty and len(audit) == 1
+    assert audit.status.tolist() == ["competing_flare_not_selected"]
+    assert audit.event_type.isna().all()
 
 
 def test_missing_other_energy_band_is_not_substituted_or_fabricated():
@@ -142,6 +144,30 @@ def test_subcadence_flare_uses_only_points_inside_true_background_window():
     labels, audit = cc.label_flare_events(_flare("2025-01-02T00:03:00"), flux)
     assert labels.event_type.tolist() == [1]
     assert audit.iloc[0].background_max_gt10_pfu == 0.5
+
+
+def test_subcadence_background_cannot_use_a_bin_extending_past_flare_onset():
+    flux = _flux()
+    # The 00:00-labelled average extends to 00:05 and is not a complete
+    # pre-flare observation for a flare at 00:03.
+    flux.loc["2025-01-02T00:00:00Z", "GT10"] = 100
+    flux.loc["2025-01-02T01:00:00Z":"2025-01-02T01:55:00Z", "GT10"] = 8
+    labels, audit = cc.label_flare_events(_flare("2025-01-02T00:03:00"), flux)
+    assert audit.iloc[0].background_max_gt10_pfu == .5
+    assert audit.iloc[0].background_valid_fraction == 1
+    assert labels.event_type.tolist() == [1]
+
+
+def test_subcadence_forecast_cannot_complete_a_run_using_a_bin_past_six_hours():
+    flux = _flux()
+    # The last bin ends at 06:05, after this flare's 06:03 forecast boundary.
+    flux.loc["2025-01-02T05:50:00Z":"2025-01-02T06:00:00Z", "GT10"] = 8
+    labels, audit = cc.label_flare_events(_flare("2025-01-02T00:03:00"), flux)
+    assert labels.event_type.tolist() == [0]
+    assert labels.sep_peak_2.tolist() == [8.]
+    assert audit.iloc[0].forecast_valid_fraction == 1
+    # Six-hour NSEP metrics use the same complete-bin selection as the label.
+    assert audit.iloc[0].GT10_fluence_pfu_seconds == (2 * 8 + 69 * .5) * 300
 
 
 def test_fetch_includes_entire_last_day_and_boundary_halo(monkeypatch, tmp_path):
@@ -181,7 +207,7 @@ def test_provider_gets_background_and_future_padding():
     assert calls == [(pd.Timestamp("2024-12-31T21:00:00Z"), pd.Timestamp("2025-03-03T06:00:00Z"))]
 
 
-def test_collector_quarantines_physical_flare_alias_with_conflicting_provisional_labels():
+def test_collector_never_turns_a_competing_physical_flare_alias_into_a_negative():
     flares = pd.concat([
         _flare("2025-01-02T00:00:00", "M1.0", noaa_active_region=13944,
                Flrmaxtime=pd.Timestamp("2025-01-02T00:10:00Z")),
@@ -191,13 +217,12 @@ def test_collector_quarantines_physical_flare_alias_with_conflicting_provisional
     flux = _flux()
     flux.loc["2025-01-02T01:00:00Z":"2025-01-02T01:55:00Z", "GT10"] = 8
     labels, audit = cc.label_flare_events(flares, flux)
-    assert labels.empty
-    assert set(audit.classification_event_type) == {0, 1}
-    assert audit.event_type.isna().all()
-    assert audit.status.eq("excluded_conflicting_physical_flare_labels").all()
-    assert audit.canonical_flare_id.nunique() == 1
-    assert audit.physical_flare_group_size.eq(2).all()
-    assert set(audit.classification_status) == {"positive", "negative_competing_flare"}
+    assert labels.event_type.tolist() == [1]
+    assert audit.event_type.eq(1).sum() == 1
+    assert audit.event_type.eq(0).sum() == 0
+    assert set(audit.classification_status) == {"positive", "competing_flare_not_selected"}
+    assert audit.status.iloc[1] == "competing_flare_not_selected"
+    assert pd.isna(audit.event_type.iloc[1])
 
 
 def test_collector_keeps_one_same_label_catalog_duplicate_with_audit():
@@ -222,6 +247,60 @@ def test_collector_halo_positive_cannot_reappear_as_negative_alias_inside_reques
     labels, audit = cc.label_flare_events(flares, flux)
     assert labels.empty
     assert len(audit) == 1
-    assert audit.iloc[0].classification_event_type == 0
-    assert audit.iloc[0].status == "excluded_conflicting_physical_flare_labels"
+    assert pd.isna(audit.iloc[0].classification_event_type)
+    assert audit.iloc[0].status == "competing_flare_not_selected"
     assert pd.isna(audit.iloc[0].event_type)
+
+
+def test_later_rise_in_the_same_long_episode_does_not_create_another_positive():
+    flares = pd.concat([_flare(), _flare("2025-01-03T00:00:00", "X1.0")], ignore_index=True)
+    flux = _flux()
+    flux.loc["2025-01-02T01:00:00Z":"2025-01-03T05:55:00Z", "GT10"] = 8
+    flux.loc["2025-01-03T01:00:00Z":"2025-01-03T01:55:00Z", "GT10"] = 20
+    labels, audit = cc.label_flare_events(flares, flux)
+    assert labels.event_type.tolist() == [1]
+    assert labels.FlrOnset.iloc[0] == pd.Timestamp("2025-01-02T00:00:00Z")
+    assert audit.enhancement_id.nunique() == 1
+    assert audit.status.tolist() == ["positive", "competing_flare_not_selected"]
+    assert audit.observed_episode_start.eq(pd.Timestamp("2025-01-02T01:00:00Z")).all()
+
+
+def test_separate_episodes_each_receive_one_flare_after_a_measured_reset():
+    flares = pd.concat([_flare(), _flare("2025-01-03T00:00:00", "M1.0")], ignore_index=True)
+    flux = _flux()
+    for date in ("2025-01-02", "2025-01-03"):
+        flux.loc[date + "T01:00:00Z":date + "T01:55:00Z", "GT10"] = 8
+    labels, audit = cc.label_flare_events(flares, flux)
+    assert labels.event_type.tolist() == [1, 1]
+    assert audit.enhancement_id.nunique() == 2
+
+
+def test_gap_inside_episode_does_not_fabricate_two_independent_enhancements():
+    flares = pd.concat([_flare(), _flare("2025-01-03T00:00:00", "M1.0")], ignore_index=True)
+    flux = _flux()
+    flux.loc["2025-01-02T01:00:00Z":"2025-01-03T05:55:00Z", "GT10"] = 8
+    flux.loc["2025-01-03T01:00:00Z":"2025-01-03T01:55:00Z", "GT10"] = 20
+    flux.loc["2025-01-02T12:00:00Z", "GT10"] = np.nan
+    labels, audit = cc.label_flare_events(flares, flux)
+    assert labels.empty
+    assert audit.status.eq("excluded_censored_enhancement_episode").all()
+
+
+def test_isolated_below_threshold_dip_does_not_split_an_episode():
+    flares = pd.concat([_flare(), _flare("2025-01-03T00:00:00", "M1.0")], ignore_index=True)
+    flux = _flux()
+    flux.loc["2025-01-02T01:00:00Z":"2025-01-03T05:55:00Z", "GT10"] = 8
+    flux.loc["2025-01-02T12:00:00Z":"2025-01-02T12:05:00Z", "GT10"] = .5
+    flux.loc["2025-01-03T01:00:00Z":"2025-01-03T01:55:00Z", "GT10"] = 20
+    labels, audit = cc.label_flare_events(flares, flux)
+    assert labels.event_type.tolist() == [1]
+    assert audit.enhancement_id.nunique() == 1
+
+
+def test_episode_without_a_measured_left_boundary_is_not_attributed_to_a_later_flare():
+    flux = _flux(value=8.)
+    flux.loc["2025-01-02T01:00:00Z":"2025-01-02T01:55:00Z", "GT10"] = 20
+    flux.loc["2025-01-02T02:00:00Z":, "GT10"] = .5
+    labels, audit = cc.label_flare_events(_flare(), flux)
+    assert labels.empty
+    assert audit.status.tolist() == ["excluded_censored_enhancement_episode"]
