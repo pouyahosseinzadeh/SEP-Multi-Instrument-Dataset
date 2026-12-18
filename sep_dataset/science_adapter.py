@@ -103,6 +103,7 @@ class ScienceAdapter:
         self.label_audit = label_audit.copy()
         self.recovery_reports, self.annual_reports = {}, {}
         self.unsupported_rows = set()
+        self.native_overlap_records = {}
         self.uniform_audit_dir = None
         metadata_sha = hashlib.sha256(self.metadata.to_csv(index=False).encode()).hexdigest()
         audit_sha = hashlib.sha256(self.label_audit.to_csv(index=False).encode()).hexdigest()
@@ -194,6 +195,64 @@ class ScienceAdapter:
             for name, field in (("source_era", "source_product"), ("source_satellites", "source_satellite")):
                 quality.loc[row, name] = " | ".join(sorted(set(provenance.loc[valid, field].dropna().astype(str))))
 
+    def _native_window(self, grid, onset):
+        """Merge onset-month audits, checking shared observations before reuse."""
+        onset_month = onset.strftime("%Y-%m")
+        months = [onset_month] + [month for month in sorted(set(grid.strftime("%Y-%m")))
+                                  if month != onset_month]
+        available = getattr(self.base, "native_months", None)
+        if available is not None:
+            months = [month for month in months if month in available]
+            if not months:
+                raise ValueError("No native SGPS audit covers the requested window for " + onset.isoformat())
+        chunks = []
+        for month in months:
+            chunk = self.base._month(month)
+            if chunk.index.has_duplicates or chunk.index.isna().any():
+                raise ValueError("Native SGPS audit has invalid or repeated timestamps within " + month)
+            chunk = chunk.loc[chunk.index.isin(grid)].copy()
+            chunk.attrs.clear()
+            # CSV caches encode unavailable string provenance as NaN, whereas
+            # freshly calculated missing rows use empty strings.
+            for field in ("calibration_id", "source_calibration_key", "calibration_reference_kind"):
+                if field in chunk:
+                    chunk[field] = chunk[field].fillna("")
+            chunks.append((month, chunk))
+        source = chunks[0][1]
+        owners = pd.Series(chunks[0][0], index=source.index, dtype=object)
+        verify_raw = getattr(self.base, "assert_native_overlap", None)
+        terms = max((len(model.get("required_channels", [])) + 1
+            for artifact in getattr(self.base, "bank", {}).get("artifacts", [])
+            for model in artifact["models"].values()), default=1)
+        # Only derived responses may have batch-size floating-point roundoff,
+        # and only after exact verification of their underlying native rows.
+        derived_rtol = 64 * np.finfo(np.float64).eps * terms if verify_raw else 0.
+        for month, chunk in chunks[1:]:
+            shared = source.index.intersection(chunk.index)
+            for previous in owners.reindex(shared).unique():
+                index = shared[owners.reindex(shared).eq(previous).to_numpy()]
+                if verify_raw:
+                    verify_raw(previous, month, index)
+                columns = source.columns.union(chunk.columns, sort=False)
+                left, right = source.reindex(index=index, columns=columns), chunk.reindex(index=index, columns=columns)
+                for field in columns:
+                    a, b = left[field], right[field]
+                    if pd.api.types.is_numeric_dtype(a) and pd.api.types.is_numeric_dtype(b):
+                        same = np.isclose(a.to_numpy(dtype=float), b.to_numpy(dtype=float),
+                                          rtol=derived_rtol, atol=0., equal_nan=True)
+                    else:
+                        same = (a.eq(b) | (a.isna() & b.isna())).to_numpy(dtype=bool)
+                    if not same.all():
+                        stamp = index[np.flatnonzero(~same)[0]]
+                        raise ValueError("Conflicting SGPS audit overlap at {} in {} and {} (field {})".format(
+                            stamp.isoformat(), previous, month, field))
+                record = self.native_overlap_records.setdefault((previous, month), {"timestamps": set(), "raw_verified": bool(verify_raw)})
+                record["timestamps"].update(stamp.isoformat() for stamp in index)
+            unique = chunk.loc[~chunk.index.isin(source.index)]
+            source = pd.concat([source, unique])
+            owners = pd.concat([owners, pd.Series(month, index=unique.index, dtype=object)])
+        return source.sort_index().reindex(grid)
+
     def _modern_protons(self, feature, values, masks, quality):
         for row in np.flatnonzero(self.dates.gt(LEGACY_END).to_numpy()):
             grid = window_index(self.dates.iloc[row])
@@ -204,18 +263,12 @@ class ScienceAdapter:
             if bool(quality.loc[row, "unsupported_calibration_row"]):
                 self.unsupported_rows.add(int(row))
                 continue
-            target = masks[row] == "G"
+            causal = grid + pd.Timedelta(minutes=5) <= self.dates.iloc[row]
+            target = (masks[row] == "G") & causal
             if not target.any():
                 continue
-            # A 24 h window can span two source months. Reuse both checksummed
-            # native audits rather than assuming the onset month covers it.
-            chunks = [self.base._month(month) for month in sorted(set(grid.strftime("%Y-%m")))]
-            source = pd.concat(chunks).sort_index()
-            if source.index.has_duplicates:
-                raise ValueError("Native SGPS audits have duplicate timestamps")
-            source = source.reindex(grid)
+            source = self._native_window(grid, self.dates.iloc[row])
             statuses = source[feature + "_calibration_status"].fillna("missing_or_invalid_native_spectrum")
-            causal = grid + pd.Timedelta(minutes=5) <= self.dates.iloc[row]
             bad = statuses.isin(BAD_CALIBRATION).to_numpy() & causal
             if bad.any():
                 values[row], masks[row] = np.nan, "G"
@@ -334,8 +387,15 @@ class ScienceAdapter:
             "metadata_sha256": self.config["metadata_sha256"]})
         _atomic_json(output / "uniform_new_source_records.json", {"sources": self.store.source_records,
             "quantity": "native observations used for newly admitted modern flare candidates"})
+        overlap = [{"first_onset_month": first, "second_onset_month": second,
+                    "native_observations_verified_exact": record["raw_verified"],
+                    "shared_timestamps_utc": sorted(record["timestamps"])}
+                   for (first, second), record in sorted(self.native_overlap_records.items())]
+        _atomic_json(output / "native_audit_overlap.json", {
+            "policy": "Compare shared native observations exactly; require source/model/status agreement; retain onset-month response for verified floating-point-equivalent copies; never average observations",
+            "shared_observations": overlap})
         names += ["native_recovery_report.json", "source_recovery_by_year.csv", "uniform_source_mapping.json",
-                  "uniform_new_source_records.json"]
+                  "uniform_new_source_records.json", "native_audit_overlap.json"]
         for name, digest in self.independent_hashes.items():
             source = self.independent_dir / name
             if file_sha256(source) != digest:

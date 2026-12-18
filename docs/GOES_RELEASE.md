@@ -22,6 +22,8 @@ collected work to resume.
 
 ## Proton continuation
 
+Native SGPS audit filenames identify the flare-onset month. A monthly file can therefore include preceding-month observations required by a 24-hour input, and adjacent files can share timestamps. The reader verifies shared native spectra, energy coordinates and source fields exactly, requires consistent calibration identifiers and statuses, and retains one deterministic response copy. It never averages conflicting observations. Only batch-calculation roundoff in derived responses is permitted after native identity is verified. `native_audit_overlap.json` records shared times; checksums and within-file timestamp uniqueness remain enforced. An onset-month audit can supply the preceding day even when no separate prior-month file exists.
+
 Legacy and modern proton channel numbers are not interchangeable. The modern stage retains the full native SGPS spectrum and instrument/source identifiers. `proton_calibration.py` fits a nonnegative response with background offset for each legacy output P3–P7. For P3, the input selection includes the native 6.5–12 MeV band that overlaps the legacy response, even when its reported energy coordinate is below the legacy nominal lower boundary.
 
 Each source-specific artifact records the training fingerprint, source-file hashes, held-out periods, quiet/event metrics, applicability and spectral-domain checks. The direct reference uses simultaneous September 2017 GOES-16 SGPS and GOES-15 W-labelled uncorrected observations. Later spacecraft/product bridges are evaluated against a passed reference estimate, and the weaker target and lineage remain explicit. A passed bridge is not independent validation against an operating legacy detector in 2025.

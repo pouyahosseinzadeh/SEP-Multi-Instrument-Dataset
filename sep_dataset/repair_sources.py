@@ -62,6 +62,7 @@ class RepairAdapter:
         self.encountered, self.processed, self.unsupported_rows = set(), set(), set()
         self.historical_reports, self.feature_reports = {}, {}
         self.memory = OrderedDict()
+        self.native_memory = OrderedDict()
         self.config = {"adapter_version": VERSION, "calibration_bank_sha256": self.bank_sha,
                        "acquisition_calibration_bank_sha256": acquisition_bank_sha,
                        "calibration_change_allowed": bool(allow_calibration_change),
@@ -77,6 +78,47 @@ class RepairAdapter:
         keys = set(mapped.get("source_calibration_key", pd.Series(dtype=str)).dropna().astype(str)) - {""}
         self.encountered.update(keys)
         self.processed.update(keys & self.validated_keys)
+
+    def _native_frame(self, month):
+        """Read an immutable audit; filenames describe flare-onset months."""
+        if month in self.native_memory:
+            self.native_memory.move_to_end(month)
+            return self.native_memory[month]
+        name = self.native_months.get(month)
+        if name is None:
+            raise ValueError("Missing native SGPS audit for " + month)
+        path = self.native_paths[name]
+        expected = self.expected_hashes.get("continuation_audit/" + name)
+        if not expected:
+            raise ValueError("Native proton audit has no checksum in the enhanced manifest: " + name)
+        if self.native_hashes[name] != expected or file_sha256(path) != expected:
+            raise ValueError("Native proton audit checksum mismatch: " + name)
+        native = pd.read_csv(path, low_memory=False, float_precision="round_trip")
+        if "Time" not in native:
+            raise ValueError("Native proton audit lacks Time: " + name)
+        native.index = pd.to_datetime(native.pop("Time"), utc=True, format="mixed")
+        if native.index.has_duplicates or native.index.isna().any():
+            raise ValueError("Native proton timestamps are not unique and valid: " + name)
+        if any(key not in native for key in KEY_FIELDS):
+            raise ValueError("Native proton audit lacks source identity: " + name)
+        self.native_memory[month] = native
+        while len(self.native_memory) > 2:
+            self.native_memory.popitem(last=False)
+        return native
+
+    def assert_native_overlap(self, first, second, index):
+        """Shared times must contain exactly the same measured input fields."""
+        left, right = self._native_frame(first), self._native_frame(second)
+        if not index.isin(left.index).all() or not index.isin(right.index).all():
+            raise ValueError("Mapped SGPS overlap lacks corresponding native timestamps")
+        columns = left.columns.union(right.columns, sort=False)
+        left = left.reindex(index=index, columns=columns)
+        right = right.reindex(index=index, columns=columns)
+        same = left.eq(right) | (left.isna() & right.isna())
+        if not same.all(axis=None):
+            row, column = np.argwhere(~same.to_numpy(dtype=bool))[0]
+            raise ValueError("Conflicting native SGPS observations at {} in {} and {} (field {})".format(
+                index[row].isoformat(), self.native_months[first], self.native_months[second], columns[column]))
 
     def _month(self, month):
         if month in self.memory:
@@ -101,14 +143,7 @@ class RepairAdapter:
                 mapped = pd.read_csv(cache, index_col="Time", float_precision="round_trip")
                 mapped.index = pd.to_datetime(mapped.index, utc=True, format="mixed")
         if mapped is None:
-            native = pd.read_csv(path, low_memory=False, float_precision="round_trip")
-            if "Time" not in native:
-                raise ValueError("Native proton audit lacks Time: " + name)
-            native.index = pd.to_datetime(native.pop("Time"), utc=True, format="mixed")
-            if native.index.has_duplicates or native.index.isna().any():
-                raise ValueError("Native proton timestamps are not unique and valid: " + name)
-            if any(key not in native for key in KEY_FIELDS):
-                raise ValueError("Native proton audit lacks source identity: " + name)
+            native = self._native_frame(month)
             # Rows rejected by the native instrument QC have no measured
             # spectrum to calibrate. They remain gaps, including unknown yaw.
             flux = native.filter(regex=r"^native_flux_\d+$").to_numpy(dtype=float)

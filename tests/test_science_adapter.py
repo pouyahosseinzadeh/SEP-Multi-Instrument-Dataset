@@ -226,6 +226,18 @@ def test_unsupported_new_source_quarantines_entire_proton_window(tmp_path, monke
     assert adapter.reports["proton_calibration_report"]["unsupported_rows_excluded"] == 1
 
 
+def test_modern_gap_after_reported_onset_does_not_request_more_source_data(tmp_path, monkeypatch):
+    new = pd.DataFrame({"FlrOnset": ["2021-02-01 12:03:00"], "event_type": [1], "noaa_active_region": [10001.]})
+    adapter, base, _ = fixture(tmp_path, monkeypatch, new=new)
+    base._month = lambda month: pytest.fail("No causal source gap needs recovery")
+    values = np.ones((1, 288)); values[0, -1] = np.nan
+    masks = np.full((1, 288), "D", dtype="U1"); masks[0, -1] = "G"
+    quality = pd.DataFrame({"unsupported_calibration_row": [False]})
+    adapter._modern_protons("P4", values, masks, quality)
+    assert np.isnan(values[0, -1]) and masks[0, -1] == "G"
+    np.testing.assert_array_equal(values[0, :-1], np.ones(287))
+
+
 def test_audits_are_hash_bound_and_preserve_original_files(tmp_path, monkeypatch):
     adapter, base, _ = fixture(tmp_path, monkeypatch)
     old_sha = file_sha256(tmp_path / "Xl.csv")

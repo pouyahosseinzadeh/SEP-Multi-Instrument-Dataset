@@ -113,3 +113,106 @@ def test_explicit_scientific_recalibration_reuses_raw_audits_not_old_estimates(t
     assert not np.array_equal(frame.loc[2, [f"P3_{i}" for i in range(288, 0, -1)]],
                               read_feature(root, "P3").loc[2, [f"P3_{i}" for i in range(288, 0, -1)]])
     adapter.verify_sources()
+
+
+def _register_overlapping_native(adapter, *, field=None, value=None):
+    first = adapter.native_paths[adapter.native_months["2025-01"]]
+    raw = pd.read_csv(first, float_precision="round_trip")
+    # Monthly union schemas may include optional columns absent from the
+    # other audit. Missing values on both sides are equivalent padding.
+    raw["native_optional_padding"] = np.nan
+    if field is not None:
+        raw.loc[0, field] = value(raw.loc[0, field]) if callable(value) else value
+    path = first.parent / "native_sgps_2025-02.csv"
+    raw.to_csv(path, index=False)
+    adapter.native_months["2025-02"] = path.name
+    adapter.native_paths[path.name] = path
+    adapter.native_hashes[path.name] = file_sha256(path)
+    adapter.expected_hashes["continuation_audit/" + path.name] = file_sha256(path)
+    return first, path, pd.DatetimeIndex(pd.to_datetime(raw.Time, utc=True))
+
+
+def test_identical_native_overlap_is_verified_without_source_mutation_or_repeated_reads(tmp_path, monkeypatch):
+    _, _, adapter, _ = setup_adapter(tmp_path, monkeypatch)
+    first, second, index = _register_overlapping_native(adapter)
+    before = [file_sha256(p) for p in (first, second)]
+    reads, original_read = [], pd.read_csv
+    def read(path, *args, **kwargs):
+        reads.append(Path(path))
+        return original_read(path, *args, **kwargs)
+    monkeypatch.setattr(rs.pd, "read_csv", read)
+    adapter.assert_native_overlap("2025-01", "2025-02", index)
+    adapter.assert_native_overlap("2025-01", "2025-02", index[-5:])
+    assert reads == [first, second]
+    assert len(adapter.native_memory) == 2
+    assert [file_sha256(p) for p in (first, second)] == before
+    adapter.verify_sources()
+
+
+@pytest.mark.parametrize("field,value", [
+    ("native_flux_0", lambda value: np.nextafter(value, np.inf)),
+    ("native_energy_MeV_0", lambda value: np.nextafter(value, np.inf)),
+    ("source_satellite", "GOES-18"), ("native_optional_padding", 0.)])
+def test_native_overlap_rejects_any_changed_observation_or_identity(tmp_path, monkeypatch, field, value):
+    _, _, adapter, _ = setup_adapter(tmp_path, monkeypatch)
+    _, _, index = _register_overlapping_native(adapter, field=field, value=value)
+    with pytest.raises(ValueError, match="Conflicting native SGPS observations.*" + field):
+        adapter.assert_native_overlap("2025-01", "2025-02", index)
+
+
+def test_native_overlap_keeps_input_duplicate_and_checksum_guards(tmp_path, monkeypatch):
+    _, _, adapter, _ = setup_adapter(tmp_path, monkeypatch)
+    _, second, index = _register_overlapping_native(adapter)
+    second.write_bytes(second.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match="checksum mismatch"):
+        adapter.assert_native_overlap("2025-01", "2025-02", index)
+
+
+def test_repeated_timestamp_within_one_native_audit_is_still_rejected(tmp_path, monkeypatch):
+    _, _, adapter, _ = setup_adapter(tmp_path, monkeypatch)
+    _, second, index = _register_overlapping_native(adapter)
+    raw = pd.read_csv(second, float_precision="round_trip")
+    pd.concat([raw, raw.iloc[[0]]], ignore_index=True).to_csv(second, index=False)
+    adapter.native_hashes[second.name] = file_sha256(second)
+    adapter.expected_hashes["continuation_audit/" + second.name] = file_sha256(second)
+    with pytest.raises(ValueError, match="timestamps are not unique"):
+        adapter.assert_native_overlap("2025-01", "2025-02", index)
+
+
+def test_onset_month_acquisition_overlap_merges_with_real_calibration_and_cache(tmp_path, monkeypatch):
+    from sep_dataset.enhanced_builder import _acquire_native_months
+    from sep_dataset.science_adapter import ScienceAdapter
+    root, original, old_adapter, _ = setup_adapter(tmp_path, monkeypatch)
+    previous = old_adapter.native_paths[old_adapter.native_months["2025-01"]]
+    profile = pd.read_csv(previous, float_precision="round_trip").drop(columns="Time").iloc[[0]]
+    # Replace this fixture's two monthly audits with actual acquisition output.
+    for path in old_adapter.native_paths.values():
+        path.unlink()
+    class Store:
+        def native_range(self, start, stop):
+            grid = pd.date_range(start, stop, freq="5min", inclusive="left")
+            frame = pd.concat([profile] * len(grid), ignore_index=True)
+            frame.index = grid
+            return frame
+    samples = pd.DataFrame({"FlrOnset": ["2025-01-31 12:00:00", "2025-02-01 12:00:00"]})
+    evidence = _acquire_native_months(samples, root, Store())
+    original["feature_files"][0]["audit_files_sha256"].update(evidence)
+    base = rs.RepairAdapter(root, original, old_adapter.bank_path, old_adapter.mask_path,
+                            cache_dir=tmp_path / "overlap_cache")
+    adapter = object.__new__(ScienceAdapter)
+    adapter.base, adapter.native_overlap_records = base, {}
+    onset = pd.Timestamp("2025-02-01 12:00:00", tz="UTC")
+    grid = window_index(onset)
+    before = {name: file_sha256(path) for name, path in base.native_paths.items()}
+    result = adapter._native_window(grid, onset)
+    assert result.index.equals(grid) and result.index.is_unique
+    assert len(result) == 288 and result.P4.notna().all()
+    assert result.P4_calibration_status.eq("validated_legacy_equivalent_estimate").all()
+    record = adapter.native_overlap_records[("2025-02", "2025-01")]
+    assert record["raw_verified"] and len(record["timestamps"]) == 144
+    base.memory.clear(); base.native_memory.clear()
+    monkeypatch.setattr(rs, "apply_calibration_bank", lambda *a, **k: pytest.fail("Reuse existing response caches"))
+    resumed = adapter._native_window(grid, onset)
+    pd.testing.assert_frame_equal(result, resumed, check_exact=True)
+    assert {name: file_sha256(path) for name, path in base.native_paths.items()} == before
+    base.verify_sources()
