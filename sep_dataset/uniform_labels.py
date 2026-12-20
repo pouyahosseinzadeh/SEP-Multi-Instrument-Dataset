@@ -16,10 +16,11 @@ import numpy as np
 import pandas as pd
 
 from .compatible_baseline import read_original_metadata
-from .compatible_catalogs import ASSOCIATION_RULE, _date_bounds, fetch_goes_flares, goes_class_flux, label_flare_events
+from .compatible_catalogs import ASSOCIATION_RULE, RISE_CRITERION, _date_bounds, fetch_goes_flares, goes_class_flux, label_flare_events
 from .flare_integrity import normalize_noaa_region
+from .offline import require_network_access
 
-UNIFORM_LABEL_VERSION = "full-period-observed-labels-v1"
+UNIFORM_LABEL_VERSION = "full-period-observed-distinct-rises-v2"
 SOURCE_ID = "uniform_source_id"
 NOAA_XRS_URL = "https://www.ngdc.noaa.gov/stp/space-weather/solar-data/solar-features/solar-flares/x-rays/goes/xrs/"
 NOAA_XRS_FORMAT_URL = NOAA_XRS_URL + "documentation/miscellaneous/software/xraydatareports.pro"
@@ -152,6 +153,7 @@ def fetch_noaa_xrs_flares(start, end, cache_dir, *, downloader=None, retries=3):
             except (CandidateCoverageError, UnicodeError, OSError) as exc:
                 errors.append("cached: " + str(exc))
         if frame is None:
+            require_network_access(url, path)
             for attempt in range(retries):
                 try:
                     body = downloader(url)
@@ -449,6 +451,8 @@ def relabel_uniform_candidates(candidates, *, flux_provider, metadata_columns=No
                        "unresolved_observed_labels": int(group.label_comparison.eq("unresolved_observed_label").sum()),
                        "agreement_fraction": agreements / int(comparable.sum()) if comparable.any() else None})
     report = {"version": UNIFORM_LABEL_VERSION, "association_rule": ASSOCIATION_RULE,
+              "association_unit": "distinct_observed_rearmed_rise", "rise_criterion": RISE_CRITERION,
+              "peak_interval": "candidate_crossing_to_continuous_episode_end",
               "strict_label_coverage": True, "label_origin": "same_observed_corrected_integral_flux_rule_for_all_years",
               "periods": groups, "status_counts": audit.status.value_counts().to_dict(),
               "original_label_fallback": False,

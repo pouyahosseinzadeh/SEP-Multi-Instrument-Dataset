@@ -25,12 +25,14 @@ import pandas as pd
 
 from .utils import cache_key, ensure_dir, isoformat_z, iter_month_starts, next_month, utc_timestamp
 from .flare_integrity import audit_flare_identities, assert_flare_label_integrity, normalize_noaa_region
+from .offline import require_network_access
 
 HEK_URL = "https://www.lmsal.com/hek/her"
 METHOD_URL = "https://arxiv.org/pdf/2310.15390"
 INTEGRAL_COLUMNS = ("GT5", "GT10", "GT30", "GT60", "GT100")
 CADENCE = pd.Timedelta(minutes=5)
-ASSOCIATION_RULE = "observed_gt10_episode_single_preceding_6h_flare_v4_competitors_excluded"
+ASSOCIATION_RULE = "observed_gt10_distinct_rise_single_preceding_6h_flare_v5_competitors_excluded"
+RISE_CRITERION = "three_complete_nonincreasing_5min_steps_then_strict_increase_v1"
 
 
 def _date_bounds(start: object, end: object) -> tuple[pd.Timestamp, pd.Timestamp]:
@@ -62,6 +64,7 @@ def _hek_json(params: dict[str, object], cache_path: Path) -> dict:
             return validate(json.loads(cache_path.read_text(encoding="utf-8")))
         except (ValueError, OSError):
             pass
+    require_network_access(HEK_URL, cache_path)
     import requests
     errors = []
     for attempt in range(3):
@@ -234,6 +237,39 @@ def _observed_episode_start(flux, candidate):
     return tail.index[int(starts[0])] if len(starts) else pd.NaT
 
 
+def _observed_rises(flux):
+    """Identify observed upturns independently of flare times and flux levels.
+
+    Three consecutive non-increasing five-minute comparisons (four measured
+    points, spanning 15 minutes) re-arm the detector. The next strict increase
+    starts an upturn. A plateau does not change its identifier until another
+    increase actually occurs. Thus a smooth continuing rise has one identifier,
+    but a later rise after a measured pause/decline can have another even when
+    flux remains above 5 pfu. Missing bins cannot establish a re-arm; a new
+    measured pause is required after a gap. This is an observational grouping
+    convention, not an assertion that every upturn is a separate injection.
+    """
+    if flux.empty:
+        return pd.DataFrame(columns=["observed_rise_start", "rise_rearm_start"], index=flux.index)
+    grid = pd.date_range(flux.index.min(), flux.index.max(), freq=CADENCE)
+    values = flux.GT10.reindex(grid).to_numpy(dtype=float)
+    starts, rearms = [], []
+    current, rearm, nonincreasing = pd.NaT, pd.NaT, 0
+    for i, value in enumerate(values):
+        if i == 0 or not np.isfinite(value) or not np.isfinite(values[i - 1]):
+            current, rearm, nonincreasing = pd.NaT, pd.NaT, 0
+        elif value <= values[i - 1]:
+            nonincreasing += 1
+        else:
+            if nonincreasing >= 3:
+                current, rearm = grid[i], grid[i - 4]
+            nonincreasing = 0
+        starts.append(current)
+        rearms.append(rearm)
+    return pd.DataFrame({"observed_rise_start": pd.to_datetime(starts, utc=True),
+                         "rise_rearm_start": pd.to_datetime(rearms, utc=True)}, index=grid)
+
+
 def label_flare_events(
     flares: pd.DataFrame,
     proton_flux_df: pd.DataFrame | Callable | None = None,
@@ -253,13 +289,15 @@ def label_flare_events(
     it, confirmed positives may survive forecast gaps; negatives still require
     complete coverage, and the background always must be complete.
 
-    One measured enhancement episode has at most one associated flare. An
-    episode starts above 5 pfu following three consecutive below-5-pfu bins and
-    ends at the first three consecutive below-5-pfu bins. Observations between
-    these boundaries must be complete. Among qualifying candidate flares in
-    the six hours preceding the episode start, the largest X-ray flare wins
-    (earlier onset breaks ties). Other candidate flares in that same episode
-    are excluded, never assigned NSEP. Censored episodes remain unresolved.
+    Distinct observed upturns, identified by :func:`_observed_rises`, may share
+    a continuous above-5-pfu episode ending. Each upturn receives at most one
+    qualifying flare in the six hours preceding its observed start: the largest
+    X-ray flare wins (earlier onset breaks ties). Competitors are excluded,
+    never assigned NSEP. The unchanged enhancement test also requires three
+    forecast bins above max(5 pfu, the flare's three-hour background maximum).
+    A missing observed episode beginning does not invalidate a locally measured
+    new upturn during an elevated background. Event-end/metric coverage checks
+    remain strict; peaks cover candidate crossing through continuous episode end.
     """
     if callable(proton_flux_df):
         if flux_provider is not None:
@@ -278,7 +316,7 @@ def label_flare_events(
         raise ValueError("Flare sample set contains invalid onsets")
     work = work.sort_values("FlrOnset").reset_index(drop=True)
     fixed_flux = _prepare_flux(proton_flux_df) if proton_flux_df is not None else None
-    month_cache: dict[str, pd.DataFrame] = {}
+    month_cache: dict[str, tuple[pd.DataFrame, pd.DataFrame]] = {}
     records, observations = [], {}
     for index, flare in work.iterrows():
         onset = flare["FlrOnset"]
@@ -286,11 +324,14 @@ def label_flare_events(
         key = month.strftime("%Y-%m")
         if key not in month_cache:
             print(f"[INFO] Observed flare labels: {key}", flush=True)
-            low = month - pd.Timedelta(hours=3)
+            # Six hours of competing-flare halo plus its three-hour background.
+            # This is source context, not an extension of target sample dates.
+            low = month - pd.Timedelta(hours=9)
             high = next_month(month) + pd.Timedelta(days=end_padding_days, hours=6)
             month_cache.clear()  # one time block resident at a time
-            month_cache[key] = fixed_flux if fixed_flux is not None else _prepare_flux(flux_provider(low, high))
-        flux = month_cache[key]
+            source = fixed_flux if fixed_flux is not None else _prepare_flux(flux_provider(low, high))
+            month_cache[key] = source, _observed_rises(source)
+        flux, rises = month_cache[key]
         bg_index = _grid(onset - pd.Timedelta(hours=3), onset)
         post_index = _grid(onset, onset + pd.Timedelta(hours=6))
         background = flux["GT10"].reindex(bg_index)
@@ -298,6 +339,19 @@ def label_flare_events(
         complete_background, complete_forecast = background.notna().all(), forecast.notna().all()
         threshold = max(5.0, float(background.max())) if complete_background else np.nan
         candidate_position = _three_run((forecast > threshold).to_numpy()) if complete_background else None
+        if candidate_position is not None:
+            # A flare can occur during an older rise and precede a genuinely
+            # new upturn later in its forecast. Prefer its first qualifying new
+            # upturn rather than mistaking the older rise for its association.
+            high = (forecast > threshold).to_numpy()
+            positions = np.flatnonzero(high[:-2] & high[1:-1] & high[2:])
+            local_rises = rises.observed_rise_start.reindex(post_index)
+            for position in positions:
+                triplet = local_rises.iloc[position:position + 3]
+                if (triplet.notna().all() and triplet.nunique() == 1
+                        and triplet.iloc[0] >= onset):
+                    candidate_position = int(position)
+                    break
         candidate = post_index[candidate_position] if candidate_position is not None else pd.NaT
         status = "candidate" if pd.notna(candidate) else "negative"
         if not complete_background or (not complete_forecast and (strictcoverage or pd.isna(candidate))):
@@ -308,9 +362,13 @@ def label_flare_events(
             actual_peak = goes_class_flux(flare.get("xrsclass"))
         if not np.isfinite(actual_peak):
             status, candidate = "excluded_missing_xray_class", pd.NaT
-        event_end, episode_start = pd.NaT, pd.NaT
+        event_end, episode_start, rise_start, rearm_start = pd.NaT, pd.NaT, pd.NaT, pd.NaT
         if pd.notna(candidate):
             episode_start = _observed_episode_start(flux, candidate)
+            triplet = rises.reindex(pd.date_range(candidate, periods=3, freq=CADENCE))
+            if triplet.observed_rise_start.notna().all() and triplet.observed_rise_start.nunique() == 1:
+                rise_start = triplet.observed_rise_start.iloc[0]
+                rearm_start = triplet.rise_rearm_start.iloc[0]
             end_index = pd.date_range(candidate, min(flux.index.max(), candidate + pd.Timedelta(days=end_padding_days)), freq=CADENCE)
             values = flux["GT10"].reindex(end_index)
             end_position = _three_run((values < 5.0).to_numpy())
@@ -327,7 +385,10 @@ def label_flare_events(
             "background_valid_fraction": float(background.notna().mean()),
             "forecast_valid_fraction": float(forecast.notna().mean()),
             "candidate_sep_start": candidate, "observed_episode_start": episode_start,
+            "observed_rise_start": rise_start, "rise_rearm_start": rearm_start,
+            "rise_criterion": RISE_CRITERION,
             "observed_sep_end": event_end, "enhancement_id": "",
+            "peak_interval": "candidate_crossing_to_continuous_episode_end",
             "peak_xray_w_m2": actual_peak,
             "peak_xray_basis": flare.get("_peak_flux_basis", "GOES_class"),
             "source_url": flare.get("_source_url", HEK_URL),
@@ -348,21 +409,17 @@ def label_flare_events(
     candidates = audit[audit.status.eq("candidate")].sort_values(["candidate_sep_start", "FlrOnset"])
     censored = candidates.index[candidates.observed_sep_end.isna()]
     audit.loc[censored, "status"] = "excluded_censored_enhancement_episode"
-    # A measured end is globally unique to a continuous enhancement. Grouping
-    # by that boundary also links later rises across calendar-month requests.
-    for episode_end, members in candidates.loc[candidates.observed_sep_end.notna()].groupby("observed_sep_end", sort=True):
-        starts = members.observed_episode_start.dropna().unique()
-        if len(starts) != 1:
-            audit.loc[members.index, "status"] = "excluded_censored_enhancement_episode"
-            continue
-        episode_start = pd.Timestamp(starts[0])
-        enhancement_id = "GT10:" + episode_start.isoformat() + "/" + episode_end.isoformat()
+    unresolved_rises = candidates.index[candidates.observed_sep_end.notna() & candidates.observed_rise_start.isna()]
+    audit.loc[unresolved_rises, "status"] = "excluded_unresolved_observed_rise"
+    resolved = candidates.loc[candidates.observed_sep_end.notna() & candidates.observed_rise_start.notna()]
+    for rise_start, members in resolved.groupby("observed_rise_start", sort=True):
+        rise_start = pd.Timestamp(rise_start)
+        enhancement_id = "GT10-rise:" + rise_start.isoformat()
         audit.loc[members.index, "enhancement_id"] = enhancement_id
-        audit.loc[members.index, "observed_episode_start"] = episode_start
-        eligible = members[members.FlrOnset.le(episode_start)
-                           & members.FlrOnset.ge(episode_start - pd.Timedelta(hours=6))]
+        eligible = members[members.FlrOnset.le(rise_start)
+                           & members.FlrOnset.ge(rise_start - pd.Timedelta(hours=6))]
         if eligible.empty:
-            audit.loc[members.index, "status"] = "excluded_no_flare_before_observed_episode"
+            audit.loc[members.index, "status"] = "excluded_no_flare_before_observed_rise"
             continue
         winner = eligible.sort_values(["peak_xray_w_m2", "FlrOnset"], ascending=[False, True]).index[0]
         audit.loc[members.index, "status"] = "competing_flare_not_selected"

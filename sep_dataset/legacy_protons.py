@@ -93,6 +93,8 @@ class LegacyProtonStore(CompatibleSourceStore):
             saved = json.loads(record.read_text())
             if saved.get("url") == url and saved.get("http_status") == 404:
                 return None
+        from .offline import require_network_access
+        require_network_access(url, path)
         error = None
         for attempt in range(self.retries):
             try:

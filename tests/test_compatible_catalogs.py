@@ -204,7 +204,7 @@ def test_provider_gets_background_and_future_padding():
 
     labels, _ = cc.label_flare_events(_flare(), flux_provider=provider)
     assert labels.event_type.tolist() == [0]
-    assert calls == [(pd.Timestamp("2024-12-31T21:00:00Z"), pd.Timestamp("2025-03-03T06:00:00Z"))]
+    assert calls == [(pd.Timestamp("2024-12-31T15:00:00Z"), pd.Timestamp("2025-03-03T06:00:00Z"))]
 
 
 def test_collector_never_turns_a_competing_physical_flare_alias_into_a_negative():
@@ -252,17 +252,19 @@ def test_collector_halo_positive_cannot_reappear_as_negative_alias_inside_reques
     assert pd.isna(audit.iloc[0].event_type)
 
 
-def test_later_rise_in_the_same_long_episode_does_not_create_another_positive():
+def test_later_distinct_rise_in_the_same_long_episode_creates_another_positive():
     flares = pd.concat([_flare(), _flare("2025-01-03T00:00:00", "X1.0")], ignore_index=True)
     flux = _flux()
     flux.loc["2025-01-02T01:00:00Z":"2025-01-03T05:55:00Z", "GT10"] = 8
     flux.loc["2025-01-03T01:00:00Z":"2025-01-03T01:55:00Z", "GT10"] = 20
     labels, audit = cc.label_flare_events(flares, flux)
-    assert labels.event_type.tolist() == [1]
-    assert labels.FlrOnset.iloc[0] == pd.Timestamp("2025-01-02T00:00:00Z")
-    assert audit.enhancement_id.nunique() == 1
-    assert audit.status.tolist() == ["positive", "competing_flare_not_selected"]
+    assert labels.event_type.tolist() == [1, 1]
+    assert audit.enhancement_id.nunique() == 2
+    assert audit.status.tolist() == ["positive", "positive"]
     assert audit.observed_episode_start.eq(pd.Timestamp("2025-01-02T01:00:00Z")).all()
+    assert audit.observed_rise_start.tolist() == [pd.Timestamp("2025-01-02T01:00:00Z"),
+                                                 pd.Timestamp("2025-01-03T01:00:00Z")]
+    assert labels.sep_end.nunique() == 1
 
 
 def test_separate_episodes_each_receive_one_flare_after_a_measured_reset():
@@ -275,32 +277,38 @@ def test_separate_episodes_each_receive_one_flare_after_a_measured_reset():
     assert audit.enhancement_id.nunique() == 2
 
 
-def test_gap_inside_episode_does_not_fabricate_two_independent_enhancements():
+def test_gap_censors_earlier_event_metrics_but_not_a_later_fully_measured_rise():
     flares = pd.concat([_flare(), _flare("2025-01-03T00:00:00", "M1.0")], ignore_index=True)
     flux = _flux()
     flux.loc["2025-01-02T01:00:00Z":"2025-01-03T05:55:00Z", "GT10"] = 8
     flux.loc["2025-01-03T01:00:00Z":"2025-01-03T01:55:00Z", "GT10"] = 20
     flux.loc["2025-01-02T12:00:00Z", "GT10"] = np.nan
     labels, audit = cc.label_flare_events(flares, flux)
-    assert labels.empty
-    assert audit.status.eq("excluded_censored_enhancement_episode").all()
+    assert labels.FlrOnset.tolist() == [pd.Timestamp("2025-01-03T00:00:00Z")]
+    assert audit.status.tolist() == ["excluded_censored_enhancement_episode", "positive"]
+    assert pd.isna(audit.observed_episode_start.iloc[1])
+    assert audit.observed_rise_start.iloc[1] == pd.Timestamp("2025-01-03T01:00:00Z")
 
 
-def test_isolated_below_threshold_dip_does_not_split_an_episode():
+def test_short_dip_does_not_split_continuous_end_but_later_upturn_is_distinct():
     flares = pd.concat([_flare(), _flare("2025-01-03T00:00:00", "M1.0")], ignore_index=True)
     flux = _flux()
     flux.loc["2025-01-02T01:00:00Z":"2025-01-03T05:55:00Z", "GT10"] = 8
     flux.loc["2025-01-02T12:00:00Z":"2025-01-02T12:05:00Z", "GT10"] = .5
     flux.loc["2025-01-03T01:00:00Z":"2025-01-03T01:55:00Z", "GT10"] = 20
     labels, audit = cc.label_flare_events(flares, flux)
-    assert labels.event_type.tolist() == [1]
-    assert audit.enhancement_id.nunique() == 1
+    assert labels.event_type.tolist() == [1, 1]
+    assert audit.enhancement_id.nunique() == 2
+    assert audit.observed_episode_start.nunique() == 1
+    assert labels.sep_end.nunique() == 1
 
 
-def test_episode_without_a_measured_left_boundary_is_not_attributed_to_a_later_flare():
+def test_new_measured_rise_on_elevated_background_does_not_require_a_below_5_reset():
     flux = _flux(value=8.)
     flux.loc["2025-01-02T01:00:00Z":"2025-01-02T01:55:00Z", "GT10"] = 20
     flux.loc["2025-01-02T02:00:00Z":, "GT10"] = .5
     labels, audit = cc.label_flare_events(_flare(), flux)
-    assert labels.empty
-    assert audit.status.tolist() == ["excluded_censored_enhancement_episode"]
+    assert labels.event_type.tolist() == [1]
+    assert audit.status.tolist() == ["positive"]
+    assert pd.isna(audit.observed_episode_start.iloc[0])
+    assert audit.observed_rise_start.iloc[0] == pd.Timestamp("2025-01-02T01:00:00Z")

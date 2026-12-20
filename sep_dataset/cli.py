@@ -12,6 +12,9 @@ FRESH_WORK_DIR = "data/goes_1998_2025"
 FRESH_DATASET_DIR = "data/processed/goes_1998_2025"
 FIGURE_DIR = "reports/figures_goes_1998_2025"
 NATIVE_DIR = FRESH_WORK_DIR + "/native"
+SCIENCE_DATASET_DIR = "data/processed/goes_enhancement_1998_2025"
+SCIENCE_WORK_DIR = "data/goes_enhancement_1998_2025"
+SCIENCE_FIGURE_DIR = "reports/figures_goes_enhancement_1998_2025"
 # Compatibility for callers importing directory constants.
 REPAIRED_DIR = CLEANED_DIR = CLEANED_TEN_DIR = FRESH_DATASET_DIR
 LEGACY_DIR = FRESH_WORK_DIR + "/compatible"
@@ -45,12 +48,13 @@ def build_parser():
     _collection_arguments(collect)
     science = sub.add_parser("science-build", help="Reuse the native acquisition, label every year from observations and recover missing historical windows.")
     science.add_argument("--dataset-dir", default=NATIVE_DIR)
-    science.add_argument("--outdir", default="data/processed/goes_uniform_1998_2025")
-    science.add_argument("--work-dir", default="data/goes_uniform_1998_2025")
+    science.add_argument("--outdir", default=SCIENCE_DATASET_DIR)
+    science.add_argument("--work-dir", default=SCIENCE_WORK_DIR)
     science.add_argument("--cache-dir", default=FRESH_WORK_DIR + "/cache/compatible")
     science.add_argument("--end-date", default="2025-12-31")
     science.add_argument("--calibration-bank")
     science.add_argument("--historical-masks")
+    science.add_argument("--offline", action="store_true", help="Use existing source caches only; stop with the missing source identified instead of downloading.")
     calibration = sub.add_parser("calibration-check", help="Test fixed calibration coefficients against independent measured GOES-15 observations.")
     calibration.add_argument("--calibration-bank", default="calibration/proton_calibration_bank.json")
     calibration.add_argument("--cache-dir", default=FRESH_WORK_DIR + "/cache/independent_calibration")
@@ -175,7 +179,7 @@ def main(argv=None):
         from .science_builder import build_scientific_dataset
         manifest = build_scientific_dataset(args.dataset_dir, outdir=args.outdir, work_dir=args.work_dir,
             cache_dir=args.cache_dir, end_date=args.end_date, calibration_bank=args.calibration_bank,
-            historical_masks=args.historical_masks)
+            historical_masks=args.historical_masks, offline=args.offline)
         print(json.dumps({"outdir": args.outdir, "rows_per_feature": manifest["total_rows_per_feature"],
             "labels": "same observed-flux rule in every year", "excluded_rows": manifest["excluded_rows"],
             "scientific_readiness": manifest.get("scientific_readiness", "not_assessed"),

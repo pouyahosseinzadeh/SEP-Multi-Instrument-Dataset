@@ -399,6 +399,8 @@ class CompatibleSourceStore:
         path = self.cache_dir / "raw" / hashlib.sha256(identity.encode()).hexdigest()
         if path.exists():
             return path.read_bytes()
+        from .offline import require_network_access
+        require_network_access(url, path)
         error = None
         for attempt in range(self.retries):
             try:

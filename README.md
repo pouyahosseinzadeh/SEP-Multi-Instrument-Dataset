@@ -34,25 +34,35 @@ The `sep_peak_1`–`sep_peak_5` metadata describe integral peak flux above **5, 
 
 These subsets can overlap. Each comparison uses the retained NSEP controls. A populated peak-flux field alone does not establish membership in a threshold-qualified subset.
 
-## Run the complete workflow
+## Reuse existing observations
 
-From the existing repository folder, after placing the current code there:
+Run these commands from the repository folder already downloaded on the server. Keep `data/goes_1998_2025/native/`, including its manifest, `quality/` and `continuation_audit/`, and `data/goes_1998_2025/cache/`. The final seven CSVs alone are insufficient to recover previously excluded samples.
+
+If the existing `.venv` is already working, no environment setup is needed. Otherwise run `bash scripts/setup_env.sh` once; it uses `.venv` without administrator privileges.
+
+Recompute enhancement associations, build the seven feature files, validate them and generate figures with model results:
 
 ```bash
-bash scripts/setup_env.sh
-bash scripts/run_scientific_project.sh
+bash scripts/run_scientific_project.sh --offline --with-models
 ```
 
-The setup script uses `.venv` without administrator privileges. The workflow reuses the complete native acquisition in `data/goes_1998_2025/native` and the existing source cache. It collects that acquisition only if its manifest is absent. It then recalculates labels for **all years**, supplements the missing historical candidate years, recovers missing native predictor observations and produces new aligned files and figures. Previous datasets are retained. It downloads only source files absent from the relevant verified caches; collecting the historical labeling observations and missing windows requires network access.
+The workflow reads the complete native acquisition and existing source caches. It does not call `collect` or overwrite previous releases. `--offline` prohibits source downloads: a missing required cached observation stops the build with its cache path or URL identified. Keep the cache and resolve that specific missing source before continuing; missing observations are not replaced with assumed negative labels. Without `--offline`, source readers may retrieve missing cache entries, but the script still never starts a new native acquisition.
+
+Labels and sample membership are recalculated for **all years**. The enhancement association procedure, quality screening and time-overlap exclusions determine the retained samples; this is not an append operation. Raw observations are reused, while labels, feature selection and model predictions are regenerated for this release.
 
 Resume an interruption by running the same command with the same paths. Labeling and feature outputs have separate checksum checkpoints. The script logs to `logs/`. Keep the complete native acquisition, its `quality/` and `continuation_audit/` directories, and source caches; selected final CSVs alone cannot restore excluded samples.
 
 Equivalent separate commands, useful for inspecting each stage:
 
 ```bash
-.venv/bin/python -u -m sep_dataset.cli science-build
-.venv/bin/python -m sep_dataset.cli validate --dataset-dir data/processed/goes_uniform_1998_2025
-.venv/bin/python -u -m sep_dataset.cli plot --dataset-dir data/processed/goes_uniform_1998_2025 --outdir reports/figures_goes_uniform_1998_2025
+.venv/bin/python -u -m sep_dataset.cli science-build \
+  --dataset-dir data/goes_1998_2025/native \
+  --cache-dir data/goes_1998_2025/cache/compatible \
+  --work-dir data/goes_enhancement_1998_2025 \
+  --outdir data/processed/goes_enhancement_1998_2025 \
+  --offline
+.venv/bin/python -m sep_dataset.cli validate --dataset-dir data/processed/goes_enhancement_1998_2025
+.venv/bin/python -u -m sep_dataset.cli plot --dataset-dir data/processed/goes_enhancement_1998_2025 --outdir reports/figures_goes_enhancement_1998_2025 --with-models --n-jobs 1
 ```
 
 Output locations:
@@ -61,35 +71,38 @@ Output locations:
 |---|---|
 | `data/goes_1998_2025/compatible/` | Historical and extension predictor acquisition, with raw availability |
 | `data/goes_1998_2025/native/` | Immutable acquisition files and checksummed native SGPS evidence |
-| `data/goes_uniform_1998_2025/` | Full-period observed-label checkpoints and candidate/source audits |
-| `data/processed/goes_uniform_1998_2025/` | Seven aligned feature CSVs, uniform labels, recovery and quality audits |
-| `reports/figures_goes_uniform_1998_2025/` | Figures and numerical tables from the new files |
+| `data/goes_enhancement_1998_2025/` | Full-period observed-label checkpoints and candidate/source audits |
+| `data/processed/goes_enhancement_1998_2025/` | Seven aligned feature CSVs, enhancement associations, recovery and quality audits |
+| `reports/figures_goes_enhancement_1998_2025/` | Figures and numerical tables from the new files |
 | `logs/` | Build and validation logs |
 
 Work and output locations can be placed on another disk:
 
 ```bash
 bash scripts/run_scientific_project.sh \
-  --work-dir /path/to/storage/goes_work \
-  --outdir /path/to/storage/goes_release
+  --work-dir /path/to/existing/goes_1998_2025 \
+  --science-work /path/to/storage/goes_enhancement_work \
+  --outdir /path/to/storage/goes_enhancement_release \
+  --figures /path/to/storage/goes_enhancement_figures \
+  --offline --with-models
 ```
 
-Pass the same paths on resume. Subsequent validation and plotting commands accept `--dataset-dir /path/to/storage/goes_release`.
+Pass the same paths on resume. `--work-dir` identifies the existing acquisition and cache; it does not move or copy them. Subsequent validation and plotting commands accept `--dataset-dir /path/to/storage/goes_enhancement_release`.
 
 ## Generate figures
 
 After the build completes:
 
 ```bash
-.venv/bin/python -u -m sep_dataset.cli plot --dataset-dir data/processed/goes_uniform_1998_2025 --outdir reports/figures_goes_uniform_1998_2025
+.venv/bin/python -u -m sep_dataset.cli plot --dataset-dir data/processed/goes_enhancement_1998_2025 --outdir reports/figures_goes_enhancement_1998_2025
 ```
 
-Figures and numerical tables are saved under **`reports/figures_goes_uniform_1998_2025/`**. They include sample coverage, energy-subset counts, 24-hour examples, SEP/NSEP profiles, PCA, feature distributions, correlations and yearly source-quality diagnostics. Figures are exported as PDF and PNG. Only the seven GOES features are included. Running `plot` does not collect data.
+Figures and numerical tables are saved under **`reports/figures_goes_enhancement_1998_2025/`**. They include sample coverage, energy-subset counts, 24-hour examples, SEP/NSEP profiles, PCA, feature distributions, correlations and yearly source-quality diagnostics. Figures are exported as PDF and PNG. Only the seven GOES features are included. Running `plot` does not collect data.
 
 Optional univariate model evaluation:
 
 ```bash
-.venv/bin/python -u -m sep_dataset.cli plot --dataset-dir data/processed/goes_uniform_1998_2025 --outdir reports/figures_goes_uniform_1998_2025 --with-models --n-jobs 1
+.venv/bin/python -u -m sep_dataset.cli plot --dataset-dir data/processed/goes_enhancement_1998_2025 --outdir reports/figures_goes_enhancement_1998_2025 --with-models --n-jobs 1
 ```
 
 This adds Random Forest and Time Series Forest evaluations for each predictor: 14 model cases with compact metric, ROC and precision–recall figures. Metrics include TSS, HSS, F1, precision, recall, ROC AUC and average precision. Training, validation and test intervals are separated chronologically, with overlap controls and validation-selected decision thresholds. Model results are empirical evaluations, not evidence that every instrument measurement is interchangeable.
@@ -104,14 +117,14 @@ data collection is not repeated. Keep the existing `models/cases/` folder.
 To rerun only the models:
 
 ```bash
-.venv/bin/python -u -m sep_dataset.cli benchmark --dataset-dir data/processed/goes_uniform_1998_2025 --outdir reports/figures_goes_uniform_1998_2025/models --n-jobs 1
+.venv/bin/python -u -m sep_dataset.cli benchmark --dataset-dir data/processed/goes_enhancement_1998_2025 --outdir reports/figures_goes_enhancement_1998_2025/models --n-jobs 1
 ```
 
-Use the new output paths for the new labels and membership. Prediction checkpoints from a different dataset are not interchangeable.
+Use the enhancement-release output paths above. Earlier uniform-label checkpoints and model predictions describe different sample membership and are not reused. Code and policy fingerprints invalidate label checkpoints; final-feature and model checkpoints include the resulting input checksums. Repeating the same completed command reuses only checkpoints whose fingerprints still match. No raw-cache deletion is required.
 
 ## Construction and quality control
 
-Historical flare metadata and verified predictor observations are reused from MEMSEP. Original labels are retained as comparison records; **they are recomputed from measured integral flux using the same procedure in 1998–2013 and 2014–2025**. Missing labeling observations produce an unresolved exclusion, never an assumed NSEP. One competing flare is assigned to an observed enhancement; the labeling audit records competing flares and incomplete episode coverage. NSEP input windows sharing any five-minute bin with any source SEP input window are removed globally.
+Historical flare metadata and verified predictor observations are reused from MEMSEP. Original labels are retained as comparison records; **they are recomputed from measured integral >10 MeV flux using the same procedure in 1998–2013 and 2014–2025**. A candidate must have three consecutive five-minute observations above both 5 pfu and its preceding three-hour background maximum within six hours after the flare. Distinct enhancements are identified by an observed flux increase following at least 15 minutes without an increase. One competing flare is assigned to each observed upturn by reported X-ray peak, then earlier onset. Other competing flares are excluded rather than assigned NSEP. Separate upturns can share the end of a continuous above-threshold interval; related enhancements remain grouped conservatively for model evaluation. Missing labeling observations produce an unresolved exclusion, never an assumed NSEP. NSEP input windows sharing any five-minute bin with any source SEP input window are removed globally.
 
 The inherited input had 822 samples in 2005–2007 whose P6 windows were entirely unavailable, and no candidate flares in 2008–2009. These are two different input problems, not evidence of five years without solar activity. Native NOAA observations backfill missing historical slots while preserving existing measured anchors. Official annual NOAA lists supply 9 C/M/X candidates in 2008 and 28 in 2009 before observed-label and predictor-quality checks. `uniform_label_audit.csv`, `source_recovery_by_year.csv`, `cohort_counts.csv` and `exclusions.csv` establish the resulting annual coverage. No final retention counts are claimed before this workflow is run. Some historical corrected integral high-energy channels are unavailable even when differential predictors are measured; those peak fields remain missing.
 
@@ -155,7 +168,7 @@ See [the GOES release methods](docs/GOES_RELEASE.md) for processing details. The
 The source is under [`manuscript/`](manuscript/). After the scientific build completes, generate counts and tables from that exact release rather than copying counts from an earlier output:
 
 ```bash
-.venv/bin/python scripts/build_manuscript.py --dataset-dir data/processed/goes_uniform_1998_2025 --outdir reports/manuscript_goes_uniform_1998_2025
+.venv/bin/python scripts/build_manuscript.py --dataset-dir data/processed/goes_enhancement_1998_2025 --outdir reports/manuscript_goes_enhancement_1998_2025
 ```
 
 The manuscript builder describes any remaining calibration and annual-coverage limitations. A permanent identifier for the actual deposited release must be supplied before submission.
